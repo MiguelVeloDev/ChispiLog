@@ -72,7 +72,8 @@ export async function initializeLocalData(): Promise<{ persistent: boolean | nul
   } else {
     // Replace the bundled catalogue while carrying older completions to their matching new prompts.
     const savedById = new Map(savedChallenges.map(challenge => [challenge.id, challenge]))
-    const catalogChanged = savedChallenges.length !== CHALLENGE_CATALOG.length || CHALLENGE_CATALOG.some(challenge => {
+    const catalogChallenges = savedChallenges.filter(challenge => challenge.category !== 'Retos Personalizados')
+    const catalogChanged = catalogChallenges.length !== CHALLENGE_CATALOG.length || CHALLENGE_CATALOG.some(challenge => {
       const saved = savedById.get(challenge.id)
       return !saved || saved.title !== challenge.title || saved.category !== challenge.category
     })
@@ -89,8 +90,9 @@ export async function initializeLocalData(): Promise<{ persistent: boolean | nul
         const transaction = db.transaction(['challenges', 'completions'], 'readwrite')
         const challengeStore = transaction.objectStore('challenges')
         const completionStore = transaction.objectStore('completions')
-        for (const saved of savedChallenges) challengeStore.delete(saved.id)
+        for (const saved of catalogChallenges) challengeStore.delete(saved.id)
         for (const challenge of CHALLENGE_CATALOG) challengeStore.put(challenge)
+        for (const customChallenge of savedChallenges.filter(challenge => challenge.category === 'Retos Personalizados')) challengeStore.put(customChallenge)
         for (const completion of priorCompletions) {
           const legacyIndex = Number(completion.challengeId.match(/^challenge-(\d{1,2})$/)?.[1])
           const targetNumber = legacyChallengeTarget[legacyIndex]
@@ -162,14 +164,37 @@ export async function replaceAllData(data: {
   })
 }
 
-export async function completeChallengeWithPhoto(challenge: Challenge, file: Blob, preview?: Blob, point?: { latitude: number; longitude: number }): Promise<Memory> {
+export async function createCustomChallenge(title: string, existingChallenges: Challenge[]): Promise<Challenge> {
+  const cleanTitle = title.trim()
+  if (!cleanTitle) throw new Error('Escribe un título para el reto.')
+  const challenge: Challenge = {
+    id: createId(),
+    number: Math.max(CHALLENGE_CATALOG.length, ...existingChallenges.map(item => item.number)) + 1,
+    title: cleanTitle,
+    description: '',
+    category: 'Retos Personalizados',
+    referenceImage: null,
+    active: true,
+  }
+  const db = await openDatabase()
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction('challenges', 'readwrite')
+    transaction.objectStore('challenges').add(challenge)
+    transaction.oncomplete = () => resolve()
+    transaction.onerror = () => reject(transaction.error ?? new Error('No se pudo guardar el reto personalizado.'))
+    transaction.onabort = () => reject(transaction.error ?? new Error('No se pudo guardar el reto personalizado.'))
+  })
+  return challenge
+}
+
+export async function completeChallengeWithPhoto(challenge: Challenge, file: Blob, preview?: Blob, point?: { latitude: number; longitude: number }, capturedAt?: string | null, description = ''): Promise<Memory> {
   if (!file.type.startsWith('image/')) throw new Error('Selecciona un archivo de imagen.')
   if (file.size > 100 * 1024 * 1024) throw new Error('La foto supera el límite de 100 MB.')
   const original = new Blob([await file.arrayBuffer()], { type: file.type })
   const db = await openDatabase()
   const now = new Date().toISOString()
   const memory: Memory = {
-    id: createId(), title: challenge.title, description: '', capturedAt: null,
+    id: createId(), title: challenge.title, description: description.trim(), capturedAt: capturedAt || null,
     latitude: point?.latitude ?? null, longitude: point?.longitude ?? null, locationName: null, favorite: false, createdAt: now,
   }
   const completion: ChallengeCompletion = {

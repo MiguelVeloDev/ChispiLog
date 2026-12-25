@@ -1221,3 +1221,15 @@ h1,h2,h3,.wordmark,.challenge-card-caption,.section-heading h2 { font-family:var
 .tutorial-arrow:disabled { opacity:.35; }
 .tutorial-next,.tutorial-finish { margin-left:auto; border-color:#718d73; color:#fff; background:#718d73; }
 @media (max-width:380px) { .tutorial-card { min-height:360px; padding:21px 18px 18px; } .tutorial-card h2 { font-size:21px; } }
+
+/* Custom challenge creation and photo detail controls. */
+.add-menu-options > button:has(.lucide-user-round) > svg:first-child { color:#718e76; }
+.custom-challenge-icon { display:grid; width:48px; height:48px; margin:0 0 12px; place-items:center; color:#718e76; background:#eff4ee; }
+.challenge-category-section.custom-challenges-section > h2::before { background:#718e76; }
+.challenge-photo-details { display:grid; gap:9px; margin:13px 0 15px; }
+.challenge-photo-details .field-label { margin:0; }
+.challenge-photo-details .field-label > span { color:var(--muted); font-weight:400; }
+.viewer-menu > button { font-size:13px; font-weight:500; }
+.viewer-photo-button { touch-action:none; }
+.viewer-photo-button > .memory-image { transform:scale(var(--photo-zoom,1)); transition:transform .08s linear; }
+.learn-video-embed iframe { top:-185px; }
