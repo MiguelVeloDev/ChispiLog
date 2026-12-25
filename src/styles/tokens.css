@@ -1025,3 +1025,34 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+/* Retos: fotos a color y tarjetas más cómodas al tacto en móvil. */
+.challenges-screen .retos-header { min-height:48px; margin-bottom:16px; }
+.challenges-screen .retos-header h1 { font-size:33px; letter-spacing:-.055em; }
+.challenges-screen .retos-header-actions > button { width:46px; height:46px; }
+.challenges-screen .retos-header-actions > button > svg { width:24px; height:24px; }
+.challenges-screen .challenge-filters { gap:8px; margin-bottom:12px; }
+.challenges-screen .challenge-filters button { min-height:43px; padding:0 10px; border-radius:15px; font-size:13px; }
+.challenges-screen .challenge-filters button span { font-size:12px; }
+.challenges-screen .category-filter-row { min-height:39px; margin-bottom:12px; }
+.challenges-screen .category-filter-button { font-size:13px; }
+.challenges-screen .challenge-grid { gap:19px 13px; }
+.challenges-screen .challenge-card-photo { aspect-ratio:.96 / 1; border-radius:15px; }
+.challenges-screen .challenge-photo { filter:none; }
+.challenges-screen .challenge-card:not(.is-completed) .challenge-photo { filter:none; transform:none; }
+.challenges-screen .challenge-card-caption { min-height:39px; margin:8px 3px 0; font-size:14px; line-height:1.24; font-weight:650; letter-spacing:-.025em; }
+.challenges-screen .challenge-status { top:9px; right:9px; width:35px; height:35px; }
+.challenges-screen .challenge-status:not(.done) { color:#fff; background:rgba(30,27,24,.32); box-shadow:0 1px 5px rgba(0,0,0,.2); backdrop-filter:blur(8px); }
+.challenges-screen .challenge-status:not(.done) svg { width:22px; height:22px; }
+.challenges-screen .challenge-status.done { border-color:#fff; color:var(--accent); background:#fff; }
+.challenges-screen .achievement-section { margin-top:27px; }
+.challenges-screen .milestone-card { min-width:132px; min-height:84px; border-radius:15px; }
+.bottom-navigation { min-height:calc(72px + env(safe-area-inset-bottom)); }
+.bottom-navigation > button { height:55px; }
+.bottom-navigation > button > svg { width:23px; height:23px; }
+.bottom-navigation > button span { font-size:12px; }
+
+@media (min-width:700px) {
+  .challenges-screen .challenge-grid { gap:20px 16px; }
+  .challenges-screen .challenge-card-photo { aspect-ratio:1 / .94; }
+}
