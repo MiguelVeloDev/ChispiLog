@@ -1093,3 +1093,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .challenge-detail { overscroll-behavior:contain; }
 .challenge-detail-grabber { position:absolute; z-index:8; top:8px; left:50%; width:42px; height:5px; border-radius:999px; background:rgba(255,255,255,.82); box-shadow:0 1px 3px rgba(0,0,0,.2); transform:translateX(-50%); touch-action:none; cursor:grab; }
 .challenge-detail[style*="translateY"] { transition:none; }
+.challenge-detail-pending { position:relative; height:250px; overflow:hidden; background:#b9b8b5; }
+.challenge-detail-pending .challenge-category-mark { width:108px; height:108px; }
+.home-header .wordmark { color:#98583e; }
