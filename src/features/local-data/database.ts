@@ -126,7 +126,7 @@ export async function replaceAllData(data: {
   })
 }
 
-export async function completeChallengeWithPhoto(challenge: Challenge, file: Blob, preview?: Blob): Promise<Memory> {
+export async function completeChallengeWithPhoto(challenge: Challenge, file: Blob, preview?: Blob, point?: { latitude: number; longitude: number }): Promise<Memory> {
   if (!file.type.startsWith('image/')) throw new Error('Selecciona un archivo de imagen.')
   if (file.size > 100 * 1024 * 1024) throw new Error('La foto supera el límite de 100 MB.')
   const original = new Blob([await file.arrayBuffer()], { type: file.type })
@@ -134,7 +134,7 @@ export async function completeChallengeWithPhoto(challenge: Challenge, file: Blo
   const now = new Date().toISOString()
   const memory: Memory = {
     id: createId(), title: challenge.title, description: '', capturedAt: null,
-    latitude: null, longitude: null, locationName: null, favorite: false, createdAt: now,
+    latitude: point?.latitude ?? null, longitude: point?.longitude ?? null, locationName: null, favorite: false, createdAt: now,
   }
   const completion: ChallengeCompletion = {
     id: `completion-${challenge.id}`, challengeId: challenge.id, memoryId: memory.id,

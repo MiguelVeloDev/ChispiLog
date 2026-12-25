@@ -55,10 +55,15 @@ function ChallengeCard({ challenge, completed, memory, onOpen }: { challenge: Ch
   )
 }
 
-function ChallengeDetail({ challenge, completed, memory, onComplete, onReplace, onClose }: { challenge: Challenge; completed: boolean; memory?: Memory; onComplete: (challenge: Challenge, file: File) => Promise<void>; onReplace: (memoryId: string, file: File) => Promise<void>; onClose: () => void }) {
+function ChallengeDetail({ challenge, completed, memory, onComplete, onReplace, onClose }: { challenge: Challenge; completed: boolean; memory?: Memory; onComplete: (challenge: Challenge, file: File, point: { latitude: number; longitude: number }) => Promise<void>; onReplace: (memoryId: string, file: File, point?: { latitude: number; longitude: number }) => Promise<void>; onClose: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [pendingPhoto, setPendingPhoto] = useState<File>()
+  const [pendingPreview, setPendingPreview] = useState('')
+  const [pendingPoint, setPendingPoint] = useState<{ latitude: number; longitude: number }>()
+  const [readingGps, setReadingGps] = useState(false)
+  useEffect(() => { if (!pendingPhoto) { setPendingPreview(''); return } const url = URL.createObjectURL(pendingPhoto); setPendingPreview(url); return () => URL.revokeObjectURL(url) }, [pendingPhoto])
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
     window.addEventListener('keydown', closeOnEscape)
@@ -76,7 +81,7 @@ function ChallengeDetail({ challenge, completed, memory, onComplete, onReplace, 
           <p className="detail-category">{challenge.category}</p>
       <div className="detail-meta">
             <div><CalendarDays size={16} /><span>Fecha <strong>{completed && memory ? new Date(memory.capturedAt || memory.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Pendiente'}</strong></span></div>
-            <div><MapPin size={16} /><span>Ubicación <strong>{memory?.locationName || (memory?.latitude != null && memory.longitude != null ? 'Coordenadas guardadas' : 'Opcional')}</strong></span></div>
+            <div><MapPin size={16} /><span>Ubicación <strong>{memory?.locationName || (memory?.latitude != null && memory.longitude != null ? 'Coordenadas guardadas' : completed ? 'Sin ubicación' : 'Se elegirá al añadir la foto')}</strong></span></div>
           </div>
           <p className="detail-note">{challenge.description || 'Aquí podrás guardar la fecha, la ubicación y una nota cuando completes este reto.'}</p>
           {(!completed || memory) && <>
@@ -85,12 +90,17 @@ function ChallengeDetail({ challenge, completed, memory, onComplete, onReplace, 
               const file = event.currentTarget.files?.[0]
               event.currentTarget.value = ''
               if (!file) return
-              setBusy(true); setError('')
-              try { if (completed && memory) await onReplace(memory.id, file); else await onComplete(challenge, file) } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo guardar la foto.') } finally { setBusy(false) }
+              setPendingPhoto(file); setPendingPoint(undefined); setError(''); setReadingGps(true)
+              try { const gps = await exifr.gps(file); if (gps && Number.isFinite(gps.latitude) && Number.isFinite(gps.longitude)) setPendingPoint({ latitude: gps.latitude, longitude: gps.longitude }) } catch { /* The map is the fallback when the image has no readable GPS. */ } finally { setReadingGps(false) }
             }} />
-            <button type="button" className="complete-challenge-button" disabled={busy} onClick={() => inputRef.current?.click()}><Camera size={19} />{busy ? 'Guardando…' : completed ? 'Sustituir fotografía' : 'Añadir foto y completar'}</button>
+            {!pendingPhoto ? <button type="button" className="complete-challenge-button" disabled={busy} onClick={() => inputRef.current?.click()}><Camera size={19} />{completed ? 'Sustituir fotografía' : 'Añadir foto y completar'}</button> : <>
+              {pendingPreview&&<img className="challenge-pending-photo" src={pendingPreview} alt="Foto elegida para el reto"/>}
+              <p className="challenge-location-instruction">{readingGps ? 'Buscando ubicación en los metadatos…' : pendingPoint ? 'Ubicación GPS detectada. Puedes corregirla tocando el mapa.' : 'Toca el mapa en el lugar de la foto para poner la chincheta roja.'}</p>
+              <OpenStreetMapView places={[]} initialCoords={pendingPoint} selectedKey={pendingPoint?'challenge-point':undefined} onSelect={()=>undefined} onMapPick={setPendingPoint}/>
+              <div className="challenge-location-actions"><button type="button" onClick={()=>inputRef.current?.click()}>Cambiar foto</button><button type="button" className="complete-challenge-button" disabled={busy||readingGps||!pendingPoint} onClick={async()=>{if(!pendingPhoto||!pendingPoint)return;setBusy(true);setError('');try{if(completed&&memory)await onReplace(memory.id,pendingPhoto,pendingPoint);else await onComplete(challenge,pendingPhoto,pendingPoint)}catch(reason){setError(reason instanceof Error?reason.message:'No se pudo guardar la foto.')}finally{setBusy(false)}}}><Camera size={18}/>{busy?'Guardando…':completed?'Guardar foto y ubicación':'Guardar ubicación y completar'}</button></div>
+            </>}
             {error && <p className="detail-error" role="alert">{error}</p>}
-            <p className="detail-hint">La foto se guarda en este dispositivo.</p>
+            <p className="detail-hint">La foto y las coordenadas se guardan en este dispositivo.</p>
           </>}
         </div>
       </section>
@@ -499,7 +509,7 @@ function fitMapToPlaces(places: MapPlaceGroup[], width: number, height: number):
   return { latitude: places[0].latitude, longitude: places[0].longitude, zoom: 2 }
 }
 
-function OpenStreetMapView({ places, selectedKey, onSelect, onMapPick, initialCoords }: { places: MapPlaceGroup[]; selectedKey?: string; onSelect: (key: string) => void; onMapPick?: (point: { latitude: number; longitude: number }) => void; initialCoords?: { latitude: number; longitude: number } }) {
+function OpenStreetMapView({ places, selectedKey, onSelect, onMapPick, initialCoords, onOpenMemory }: { places: MapPlaceGroup[]; selectedKey?: string; onSelect: (key: string) => void; onMapPick?: (point: { latitude: number; longitude: number }) => void; initialCoords?: { latitude: number; longitude: number }; onOpenMemory?: (memory: Memory) => void }) {
   const mapRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ x: number; y: number; worldX: number; worldY: number; moved: boolean } | null>(null)
   const skipClickRef = useRef(false)
@@ -574,6 +584,14 @@ function OpenStreetMapView({ places, selectedKey, onSelect, onMapPick, initialCo
       if (position.left < -28 || position.left > size.width + 28 || position.top < -40 || position.top > size.height + 8) return null
       return <button type="button" key={place.key} className={`osm-marker ${selectedKey === place.key ? 'selected' : ''}`} aria-label={`${place.label}, ${place.memories.length} ${place.memories.length === 1 ? 'recuerdo' : 'recuerdos'}`} aria-pressed={selectedKey === place.key} onClick={() => onSelect(place.key)} style={{ left: position.left, top: position.top }}><MapPin size={30} fill="currentColor" strokeWidth={2.2}/>{place.memories.length > 1 && <span>{place.memories.length}</span>}</button>
     })}
+    {onOpenMemory && places.find((place) => place.key === selectedKey)?.memories[0] && (() => {
+      const place = places.find((item) => item.key === selectedKey)!
+      const memory = place.memories[0]
+      const position = markerPosition(place)
+      const left = Math.max(92, Math.min(size.width - 92, position.left))
+      const top = Math.max(112, position.top - 8)
+      return <button type="button" className="osm-memory-popup" aria-label={`Abrir foto: ${memory.title || place.label}`} style={{ left, top }} onClick={() => onOpenMemory(memory)}><PhotoMemory memory={memory} label={memory.title || place.label}/><span><strong>{memory.title || place.label}</strong><small>{place.memories.length > 1 ? `${place.memories.length} recuerdos · toca para ver` : 'Toca para ver la foto'}</small></span><ChevronRight size={16}/></button>
+    })()}
     {onMapPick && initialCoords && <MapPin className="osm-picked-pin" size={38} fill="currentColor" strokeWidth={2.1} aria-label="Chincheta seleccionada" style={{ left: size.width / 2, top: size.height / 2 }} />}
     <div className="osm-map-controls"><button type="button" aria-label="Acercar mapa" onClick={() => zoomBy(1)}>+</button><button type="button" aria-label="Alejar mapa" onClick={() => zoomBy(-1)}>−</button></div>
     <div className="osm-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></div>
@@ -607,7 +625,7 @@ function MapScreen({ memories, onOpen, onAdd }: { memories: Memory[]; onOpen: (m
   return <div className="map-screen"><header className="page-header"><div><p className="page-eyebrow">LUGARES QUE GUARDAMOS</p><h1>Mapa</h1></div><span className="catalog-total">{visibleLocated.length} <small>recuerdos ubicados</small></span></header>
     <label className="year-select"><span>Año</span><select value={year} onChange={(event) => { setYear(event.target.value); setSelectedKey('') }}><option>Todos</option>{years.map((value) => <option key={value}>{value}</option>)}</select><ChevronRight size={17}/></label>
     <div className="map-summary"><div><strong>{places.length}</strong><span>lugares</span></div><div><strong>{cities.size}</strong><span>ciudades indicadas</span></div><div><strong>{countries.size}</strong><span>países</span></div></div>
-    <OpenStreetMapView places={places} selectedKey={selectedPlace?.key} onSelect={setSelectedKey}/>
+    <OpenStreetMapView places={places} selectedKey={selectedKey} onSelect={(key)=>setSelectedKey(current=>current===key?'':key)} onOpenMemory={onOpen}/>
     <p className="map-privacy-note">El mapa carga desde OpenStreetMap con conexión a internet. Al verlo, el servicio recibe la zona que estás consultando.</p>
     {selectedPlace ? <div className="map-place-details"><div className="map-place-heading"><div><h2>{selectedPlace.label}</h2><span>{selectedPlace.memories.length} {selectedPlace.memories.length === 1 ? 'recuerdo' : 'recuerdos'} en este lugar</span></div><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Avisar de un error</a></div>
       <div className="map-place-memories">{selectedPlace.memories.map((memory) => <button type="button" className="map-place-memory" key={memory.id} onClick={() => onOpen(memory)}><PhotoMemory memory={memory} label={memory.title || 'Recuerdo'}/><span><strong>{memory.title || 'Recuerdo'}</strong><small>{new Date(memory.capturedAt || memory.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}</small></span><ChevronRight size={17}/></button>)}</div>
@@ -675,8 +693,8 @@ function App() {
     setState({ challenges, memories: memories.sort((a,b) => (b.capturedAt || b.createdAt).localeCompare(a.capturedAt || a.createdAt)), completions, collections, collectionMemories })
   }
   useEffect(() => { let active = true; void initializeLocalData().then(async () => { const [challenges,memories,completions,collections,collectionMemories]=await Promise.all([getAll('challenges'),getAll('memories'),getAll('completions'),getAll('collections'),getAll('collectionMemories')]);if(active){setState({challenges,memories:memories.sort((a,b)=>(b.capturedAt||b.createdAt).localeCompare(a.capturedAt||a.createdAt)),completions,collections,collectionMemories});setStartupState('ready')} }).catch((error:unknown)=>{console.error('No se pudo leer el catálogo local de FRAME.',error);if(active){setStartupError(error instanceof Error?error.message:'No se pudieron abrir los recuerdos guardados.');setStartupState('error')}});return()=>{active=false}},[])
-  const handleComplete = async (challenge: Challenge, file: File) => { const photo=await transformPhoto(file,0,false);const memory=await completeChallengeWithPhoto(challenge,file,photo);await refresh();setSelectedChallenge(null);setSavedConfirmation(memory) }
-  const handleReplace = async (memoryId: string, file: File) => { const photo=await transformPhoto(file,0,false);await replaceMemoryPhoto(memoryId,file,photo);const updatedMemory=(await getAll('memories')).find(memory=>memory.id===memoryId);await refresh();if(updatedMemory&&viewingMemory?.id===memoryId)setViewingMemory(updatedMemory);if(selectedChallenge)setSelectedChallenge(null) }
+  const handleComplete = async (challenge: Challenge, file: File, point: { latitude: number; longitude: number }) => { const photo=await transformPhoto(file,0,false);const memory=await completeChallengeWithPhoto(challenge,file,photo,point);await refresh();setSelectedChallenge(null);setSavedConfirmation(memory) }
+  const handleReplace = async (memoryId: string, file: File, point?: { latitude: number; longitude: number }) => { const photo=await transformPhoto(file,0,false);await replaceMemoryPhoto(memoryId,file,photo);let updatedMemory=(await getAll('memories')).find(memory=>memory.id===memoryId);if(updatedMemory&&point){updatedMemory={...updatedMemory,latitude:point.latitude,longitude:point.longitude};await updateMemory(updatedMemory)}await refresh();if(updatedMemory&&viewingMemory?.id===memoryId)setViewingMemory(updatedMemory);if(selectedChallenge)setSelectedChallenge(null) }
   const selectedCompletion = selectedChallenge ? state.completions.find(item=>item.challengeId===selectedChallenge.id) : undefined
   const selectedMemory = selectedCompletion ? state.memories.find(item=>item.id===selectedCompletion.memoryId) : undefined
   const saveCollection = async (name: string, description: string) => { await createCollection(name, description); await refresh(); setCollectionComposerOpen(false); setFocusCollections(true); setScreen('album') }

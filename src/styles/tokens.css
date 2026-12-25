@@ -809,6 +809,19 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 
 .osm-map-canvas.is-pickable { cursor:crosshair; }
 .osm-picked-pin { position:absolute; z-index:3; color:#df3a31; stroke:#fff; filter:drop-shadow(0 2px 3px rgba(38,25,17,.35)); transform:translate(-50%,-100%); pointer-events:none; }
+.osm-memory-popup { position:absolute; z-index:5; width:184px; min-height:72px; display:flex; align-items:center; gap:8px; padding:7px; border:1px solid #e1d8ce; border-radius:13px; color:#885039; background:#fffdf9; box-shadow:0 6px 20px rgba(32,25,19,.2); transform:translate(-50%,-100%); text-align:left; }
+.osm-memory-popup::after { position:absolute; right:calc(50% - 6px); bottom:-7px; width:12px; height:12px; border-right:1px solid #e1d8ce; border-bottom:1px solid #e1d8ce; background:#fffdf9; content:""; transform:rotate(45deg); }
+.osm-memory-popup > .memory-image { width:56px; height:56px; flex:none; border-radius:8px; object-fit:cover; }
+.osm-memory-popup > span { display:flex; flex:1; flex-direction:column; gap:4px; min-width:0; }
+.osm-memory-popup strong { overflow:hidden; color:#211e1a; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+.osm-memory-popup small { color:#777168; font-size:10px; line-height:1.2; }
+.osm-memory-popup > svg { flex:none; }
+.challenge-location-instruction { margin:13px 0 8px; color:#655c53; font-size:12px; line-height:1.4; }
+.challenge-pending-photo { display:block; width:100%; max-height:190px; margin:11px 0 8px; border-radius:14px; object-fit:cover; }
+.challenge-detail .osm-map-canvas { height:clamp(210px,55vw,260px); }
+.challenge-location-actions { display:grid; gap:8px; margin-top:10px; }
+.challenge-location-actions > button:first-child:not(.complete-challenge-button) { min-height:40px; border:1px solid #ded5cb; border-radius:12px; color:#7d4933; background:#f4eee8; font:inherit; font-size:13px; font-weight:600; }
+.challenge-location-actions .complete-challenge-button { margin-top:0; }
 .location-picker-section { margin:14px 0 8px; }
 .location-picker-heading { display:flex; align-items:flex-start; gap:9px; margin:0 2px 9px; color:#d63830; }
 .location-picker-heading > svg { flex:none; margin-top:1px; }
