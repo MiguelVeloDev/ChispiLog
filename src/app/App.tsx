@@ -2,7 +2,7 @@
 import exifr from 'exifr'
 import type { TouchEvent as ReactTouchEvent } from 'react'
 import {
-  CalendarDays, Camera, Check, ChevronRight, Circle, Compass, Download, Upload, Share2, GraduationCap, Play,
+  CalendarDays, Camera, Check, ChevronRight, Circle, Compass, Download, Upload, Share2, GraduationCap,
   Home, Images, Map, MapPin, Search, X, Target, BookOpen, Pencil, MoreHorizontal, Heart, Shuffle,
   Plane, TreePine, Dog, Building2, Palette, LockKeyhole, UsersRound, Film, FolderOpen,
 } from 'lucide-react'
@@ -299,27 +299,61 @@ function ChallengesScreen({ state, onOpenChallenge }: { state: StoredState; onOp
 }
 
 function LearnScreen() {
+  const examplePosts = [
+    'https://www.instagram.com/p/C3h_jjTi5r6/',
+    'https://www.instagram.com/p/DTFvDTlCcO6/?img_index=6',
+    'https://www.instagram.com/p/DZkoHvSMak7/',
+    'https://www.instagram.com/p/DfPzVY_gT16/?img_index=1',
+    'https://www.instagram.com/p/DCcAGIQgK24/?img_index=1',
+    'https://www.instagram.com/p/DO1AyL4jDcF/?img_index=1',
+    'https://www.instagram.com/p/DKJ61GSI-Nu/?img_index=1',
+    'https://www.instagram.com/p/DcjVwBJFopU/?img_index=1',
+    'https://www.instagram.com/p/DSHiBSSDG5s/?img_index=1',
+    'https://www.instagram.com/p/Da-DhAXDrg_/?img_index=1',
+    'https://www.instagram.com/p/DSwymR1EwFZ/?img_index=1',
+    'https://www.instagram.com/p/DK9Oz5GIwRc/?img_index=1',
+  ]
+  useEffect(() => {
+    const processEmbeds = () => (window as Window & { instgrm?: { Embeds?: { process: () => void } } }).instgrm?.Embeds?.process()
+    const existing = document.querySelector<HTMLScriptElement>('script[src="https://www.instagram.com/embed.js"]')
+    if (existing) {
+      if ((window as Window & { instgrm?: { Embeds?: { process: () => void } } }).instgrm?.Embeds) processEmbeds()
+      else existing.addEventListener('load', processEmbeds, { once: true })
+      return
+    }
+    const script = document.createElement('script')
+    script.src = 'https://www.instagram.com/embed.js'
+    script.async = true
+    script.onload = processEmbeds
+    document.body.appendChild(script)
+  }, [])
   const sections = [
     { title: 'Cursos', Icon: GraduationCap },
     { title: 'Videos', Icon: Film },
     { title: 'Archivos', Icon: FolderOpen, href: `${import.meta.env.BASE_URL}learn/Fotografia-desde-cero-Kike-Arnaiz.pdf` },
-    { title: 'Ejemplos fotos', Icon: Images },
+    { title: 'Ejemplos fotos', Icon: Images, href: '#learn-examples' },
   ]
   return <div className="learn-screen">
     <header className="page-header"><div><h1>Aprende</h1></div></header>
     <section className="learn-video-section" aria-labelledby="learn-camera-title">
       <h2 id="learn-camera-title">Sobre tu cámara</h2>
-      <div className="learn-video-placeholder" aria-label="Espacio reservado para un vídeo sobre tu cámara">
-        <div className="learn-video-play" aria-hidden="true"><Play size={25} fill="currentColor" strokeWidth={1.5}/></div>
-        <span>Vídeo próximamente</span>
+      <div className="learn-video-embed">
+        <iframe src="https://www.instagram.com/p/CuLcoiQui5J/embed/" title="Vídeo de Instagram sobre la cámara" loading="lazy" allowFullScreen />
       </div>
     </section>
     <div className="learn-grid" aria-label="Recursos de aprendizaje">
       {sections.map(({ title, Icon, href }) => href
-        ? <a className="learn-tile" key={title} href={href} target="_blank" rel="noreferrer" aria-label={`${title}: abrir Fotografía desde cero`}><div aria-hidden="true"><Icon size={27} strokeWidth={1.8}/></div><strong>{title}</strong></a>
+        ? <a className="learn-tile" key={title} href={href} target={href.startsWith('#') ? undefined : '_blank'} rel={href.startsWith('#') ? undefined : 'noreferrer'} aria-label={title === 'Archivos' ? `${title}: abrir Fotografía desde cero` : `Ver ${title.toLowerCase()}`}><div aria-hidden="true"><Icon size={27} strokeWidth={1.8}/></div><strong>{title}</strong></a>
         : <article className="learn-tile" key={title} aria-label={title}><div aria-hidden="true"><Icon size={27} strokeWidth={1.8}/></div><strong>{title}</strong></article>
       )}
     </div>
+    <section className="learn-examples-section" id="learn-examples" aria-labelledby="learn-examples-title">
+      <h2 id="learn-examples-title">Ejemplos fotos</h2>
+      <p>Inspiración fotográfica de la comunidad.</p>
+      <div className="learn-examples-list">
+        {examplePosts.map((url) => <blockquote className="instagram-media learn-instagram-post" key={url} data-instgrm-permalink={url} data-instgrm-version="14"><a href={url} target="_blank" rel="noreferrer">Ver publicación en Instagram</a></blockquote>)}
+      </div>
+    </section>
   </div>
 }
 
