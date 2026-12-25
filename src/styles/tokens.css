@@ -1261,3 +1261,117 @@ h1,h2,h3,.wordmark,.challenge-card-caption,.section-heading h2 { font-family:var
 /* Pinch zoom stays centered on the fingers and one finger pans the zoomed photo. */
 .viewer-photo-button { touch-action:none; }
 .viewer-photo-button > .memory-image { transform:translate3d(var(--photo-x,0px),var(--photo-y,0px),0) scale(var(--photo-zoom,1)); transform-origin:center; transition:transform .06s linear; }
+
+/* Expanded separation requested for the challenge catalogue. */
+.challenge-groups { gap:50px; }
+.challenge-category-section { padding-bottom:0; }
+.challenge-category-section + .challenge-category-section { margin-top:0; }
+
+/* Compact circular home actions. */
+.home-header .header-actions { gap:7px; }
+.home-theme-button { width:40px; height:40px; flex:none; display:grid; place-items:center; padding:0; border:1px solid #e4e3de; border-radius:50%!important; color:#d19a3e; background:#fff; }
+.home-add-button { width:42px; height:42px; min-height:42px; flex:none; display:grid; place-items:center; padding:0; border:0!important; border-radius:50%!important; color:#fff; background:#378ee8; box-shadow:0 3px 9px rgba(48,119,197,.22); }
+.achievements-open-button { color:#b98932!important; background:#f7f0df!important; }
+.achievements-open-button > svg { stroke-width:1.9; }
+
+/* Achievement collection: grouped cards with medal artwork placeholders. */
+.achievements-screen { padding-bottom:20px; }
+.achievements-page-header { margin-bottom:16px; }
+.achievements-intro { display:flex; align-items:center; gap:13px; margin:0 0 25px; padding:17px; border:1px solid #e4e8ef; border-radius:7px!important; background:linear-gradient(120deg,#edf4fc,#f8f9fb); }
+.achievements-intro > span { width:48px; height:48px; flex:none; display:grid; place-items:center; color:#408fda; background:#fff; box-shadow:0 4px 12px rgba(38,94,153,.1); }
+.achievements-intro strong { color:#243246; font-size:15px; font-weight:700; }
+.achievements-intro p { margin:4px 0 0; color:#687789; font-size:12px; line-height:1.45; }
+.achievement-group { margin:0 0 29px; }
+.achievement-group > header { display:flex; align-items:center; gap:10px; margin:0 1px 12px; }
+.achievement-group > header > span { width:36px; height:36px; flex:none; display:grid; place-items:center; color:#438fcf; background:#edf4fb; }
+.achievement-group > header h2 { margin:0; color:#252d37; font-size:17px; line-height:1.2; font-weight:720; letter-spacing:-.025em; }
+.achievement-group > header p { margin:3px 0 0; color:#7c8792; font-size:11px; }
+.achievement-badge-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.achievement-badge-card { min-width:0; display:flex; flex-direction:column; overflow:hidden; border:1px solid #e4e8ec; border-radius:6px!important; background:#fff; box-shadow:0 3px 12px rgba(31,50,73,.045); }
+.achievement-badge-art { position:relative; height:97px; display:grid; place-items:center; overflow:hidden; color:var(--badge-tint); background:linear-gradient(140deg,color-mix(in srgb,var(--badge-tint) 14%,white),#f9fafc 75%); }
+.achievement-badge-art::before,.achievement-badge-art::after { position:absolute; width:115px; height:115px; content:""; border:1px solid color-mix(in srgb,var(--badge-tint) 15%,transparent); border-radius:50%; }
+.achievement-badge-art::after { width:78px; height:78px; }
+.achievement-badge-art > span { position:relative; z-index:1; width:48px; height:48px; display:grid; place-items:center; border:1px solid color-mix(in srgb,var(--badge-tint) 28%,white); border-radius:50%; color:var(--badge-tint); background:rgba(255,255,255,.82); }
+.achievement-badge-art > i { position:absolute; bottom:8px; z-index:1; color:color-mix(in srgb,var(--badge-tint) 72%,#55616e); font-size:8px; font-style:normal; font-weight:750; letter-spacing:.12em; }
+.achievement-badge-card.locked .achievement-badge-art { filter:saturate(.38); }
+.achievement-badge-copy { min-height:100px; display:flex; flex:1; flex-direction:column; padding:10px 11px 11px; }
+.achievement-badge-status { color:var(--badge-tint); font-size:8px; font-weight:750; letter-spacing:.09em; }
+.achievement-badge-copy h3 { margin:5px 0 3px; color:#29323b; font-size:12px; line-height:1.25; font-weight:700; }
+.achievement-badge-copy p { margin:0 0 9px; color:#7a8591; font-size:10px; line-height:1.35; }
+.achievement-badge-track { height:4px; overflow:hidden; margin-top:auto; background:#edf0f3; }
+.achievement-badge-track i { display:block; height:100%; background:var(--badge-tint); }
+@media (min-width:560px) { .achievement-badge-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+/* Dark palette follows the blue charcoal reference image. */
+:root[data-theme="dark"] { color-scheme:dark; color:#edf3fb; background:#151b25; --paper:#151b25; --surface:#1d2633; --surface-soft:#222d3b; --ink:#edf3fb; --muted:#a3afbf; --accent:#3d97f5; --line:#364355; }
+:root[data-theme="dark"] body,.app-shell[data-theme="dark"] { color:#edf3fb; background:#151b25; }
+.app-shell[data-theme="dark"] .app-content { color:#edf3fb; }
+.app-shell[data-theme="dark"] .home-header .wordmark { color:#e7f0fb; }
+.app-shell[data-theme="dark"] .welcome-block h1,.app-shell[data-theme="dark"] .section-heading h2,.app-shell[data-theme="dark"] .page-header h1 { color:#f0f4f9; }
+.app-shell[data-theme="dark"] .home-theme-button,.app-shell[data-theme="dark"] .home-help-button { border-color:#394657; color:#d2dbe6; background:#222c39; }
+.app-shell[data-theme="dark"] .home-theme-button { color:#f0ba59; }
+.app-shell[data-theme="dark"] .home-add-button { color:#fff; background:#328de8; }
+.app-shell[data-theme="dark"] .last-memory-card,.app-shell[data-theme="dark"] .next-challenge-card,.app-shell[data-theme="dark"] .recent-empty-mark { color:#e9eff7; background:#222c39; }
+.app-shell[data-theme="dark"] .progress-card { border-color:#344252; background:#202a37; }
+.app-shell[data-theme="dark"] .progress-ring { background:conic-gradient(var(--accent) var(--progress),#384657 0); }
+.app-shell[data-theme="dark"] .progress-ring::after { background:#202a37; }
+.app-shell[data-theme="dark"] .progress-copy > span,.app-shell[data-theme="dark"] .progress-percent,.app-shell[data-theme="dark"] .section-heading > span { color:#aab6c5; }
+.app-shell[data-theme="dark"] .progress-track { background:#394657; }
+.app-shell[data-theme="dark"] .bottom-navigation { border-color:#303b49; background:rgba(26,33,44,.97); box-shadow:0 -6px 24px rgba(0,0,0,.24); }
+.app-shell[data-theme="dark"] .bottom-navigation > button { color:#aeb9c8; }
+.app-shell[data-theme="dark"] .bottom-navigation > button.active { color:#48a0ff; }
+.app-shell[data-theme="dark"] .challenge-filters button,.app-shell[data-theme="dark"] .category-filter-button,.app-shell[data-theme="dark"] .category-clear-button { border-color:#394657; color:#c2ccda; background:#202a37; }
+.app-shell[data-theme="dark"] .challenge-filters button.selected { border-color:#398fe3; color:#fff; background:#2878c2; }
+.app-shell[data-theme="dark"] .challenge-category-section > h2 { color:#e8eef6; }
+.app-shell[data-theme="dark"] .challenge-search,.app-shell[data-theme="dark"] .learn-empty-state,.app-shell[data-theme="dark"] .learn-resource-list a,.app-shell[data-theme="dark"] .collection-row,.app-shell[data-theme="dark"] .album-grid > button { border-color:#354252; color:#e9eff7; background:#1e2733; }
+.app-shell[data-theme="dark"] .album-tabs { border-color:#354252; background:#1d2633; }
+.app-shell[data-theme="dark"] .album-tabs button { color:#b5c0ce; }
+.app-shell[data-theme="dark"] .album-tabs button.selected { color:#fff; background:#2878c2; }
+.app-shell[data-theme="dark"] .album-polaroid-caption,.app-shell[data-theme="dark"] .album-grid button > .album-polaroid-caption { color:#edf3fb; }
+.app-shell[data-theme="dark"] .album-polaroid-date,.app-shell[data-theme="dark"] .album-polaroid-challenge { color:#a8b5c4; }
+.app-shell[data-theme="dark"] .learn-tile { border-color:#354252; color:#72b6ff; background:linear-gradient(145deg,#222d3b,#1b2430); box-shadow:none; }
+.app-shell[data-theme="dark"] .learn-tile > strong { color:#edf3fb; }
+.app-shell[data-theme="dark"] .learn-tile > small,.app-shell[data-theme="dark"] .learn-empty-state p,.app-shell[data-theme="dark"] .learn-resource-list > p { color:#a5b1c0; }
+.app-shell[data-theme="dark"] .learn-video-section h2 { color:#58b7d0; }
+.app-shell[data-theme="dark"] .form-screen .field-label,.app-shell[data-theme="dark"] .form-screen .field-label > span { color:#d4deea; }
+.app-shell[data-theme="dark"] .form-screen input,.app-shell[data-theme="dark"] .form-screen textarea,.app-shell[data-theme="dark"] .form-screen select { border-color:#3a4655; color:#edf3fb; background:#202a37; }
+.app-shell[data-theme="dark"] .photo-picker,.app-shell[data-theme="dark"] .source-switch,.app-shell[data-theme="dark"] .photo-edit-tools { border-color:#394657; color:#dbe5f1; background:#202a37; }
+.app-shell[data-theme="dark"] .photo-picker strong { color:#edf3fb; }
+.app-shell[data-theme="dark"] .dialog-backdrop,.app-shell[data-theme="dark"] .add-menu-backdrop { background:rgba(5,9,15,.74); }
+.app-shell[data-theme="dark"] .add-menu-sheet,.app-shell[data-theme="dark"] .category-picker,.app-shell[data-theme="dark"] .collection-composer { border-color:#354252; color:#edf3fb; background:#1d2633; }
+.app-shell[data-theme="dark"] .add-menu-sheet h2,.app-shell[data-theme="dark"] .category-picker h2,.app-shell[data-theme="dark"] .collection-composer h2 { color:#f0f4f9; }
+.app-shell[data-theme="dark"] .add-menu-options > button,.app-shell[data-theme="dark"] .category-picker-options > button { border-color:#354252; color:#edf3fb; background:#222d3b; }
+.app-shell[data-theme="dark"] .add-menu-options > button small,.app-shell[data-theme="dark"] .collection-composer > p { color:#a8b5c4; }
+.app-shell[data-theme="dark"] .challenge-detail { color:#edf3fb; background:#1b2430; }
+.app-shell[data-theme="dark"] .detail-body .detail-note,.app-shell[data-theme="dark"] .detail-body .detail-hint { color:#a8b5c4; }
+.app-shell[data-theme="dark"] .achievement-group > header h2,.app-shell[data-theme="dark"] .achievement-badge-copy h3 { color:#edf3fb; }
+.app-shell[data-theme="dark"] .achievement-group > header p,.app-shell[data-theme="dark"] .achievement-badge-copy p { color:#a7b3c2; }
+.app-shell[data-theme="dark"] .achievements-intro { border-color:#354252; background:linear-gradient(120deg,#202c3b,#1b2532); }
+.app-shell[data-theme="dark"] .achievements-intro strong { color:#edf3fb; }
+.app-shell[data-theme="dark"] .achievements-intro p { color:#aab6c5; }
+.app-shell[data-theme="dark"] .achievement-group > header > span { color:#69b1fa; background:#23384d; }
+.app-shell[data-theme="dark"] .achievement-badge-card { border-color:#354252; background:#1e2733; box-shadow:0 4px 14px rgba(0,0,0,.14); }
+.app-shell[data-theme="dark"] .achievement-badge-art { background:linear-gradient(140deg,color-mix(in srgb,var(--badge-tint) 20%,#202a37),#1a222e 78%); }
+.app-shell[data-theme="dark"] .achievement-badge-art > span { border-color:color-mix(in srgb,var(--badge-tint) 45%,#344254); background:#253242; }
+.app-shell[data-theme="dark"] .achievement-badge-track { background:#364354; }
+.app-shell[data-theme="dark"] .custom-progress-card { border-color:#394657; background:#202a37; }
+.app-shell[data-theme="dark"] .custom-progress-heading strong { color:#e8f1fb; }
+.app-shell[data-theme="dark"] .custom-progress-heading span { color:#aab8c7; }
+.app-shell[data-theme="dark"] .custom-progress-track { background:#354455; }
+.app-shell[data-theme="dark"] .memory-viewer { background:#10151d; }
+.app-shell[data-theme="dark"] .viewer-edit { background:rgba(26,33,44,.99); }
+.app-shell[data-theme="dark"] .viewer-edit .field-label { color:#dce5ef; }
+.app-shell[data-theme="dark"] .viewer-edit input,.app-shell[data-theme="dark"] .viewer-edit textarea { border-color:#3c4857; color:#eef3f8; background:#222c39; }
+.app-shell[data-theme="dark"] .viewer-menu { border-color:#465364; background:rgba(30,39,51,.98); }
+.app-shell[data-theme="dark"] .viewer-menu > button { color:#edf3fb; }
+.app-shell[data-theme="dark"] .map-screen .year-select,.app-shell[data-theme="dark"] .map-summary > div,.app-shell[data-theme="dark"] .map-place-memory,.app-shell[data-theme="dark"] .map-unlocated > button { border-color:#354252; color:#e7edf5; background:#1e2733; }
+.app-shell[data-theme="dark"] .map-privacy-note,.app-shell[data-theme="dark"] .map-place-heading span { color:#9facbb; }
+.app-shell[data-theme="dark"] .tutorial-card { border-color:#354252; color:#edf3fb; background:#1e2733; }
+.app-shell[data-theme="dark"] .tutorial-card h2 { color:#edf3fb; }
+.app-shell[data-theme="dark"] .tutorial-copy { color:#b3bfcc; }
+.home-add-button > span { display:block; margin-top:-2px; font-size:29px; line-height:1; font-weight:400; }
+.retos-header-actions .achievements-open-button { width:38px; min-width:38px; height:38px; display:grid; place-items:center; padding:0; border:1px solid #e6deca; border-radius:5px!important; }
+html,body { overflow-x:clip; overscroll-behavior-x:none; }
+.app-content,.form-screen,.challenge-detail,.memory-viewer,.viewer-edit { overscroll-behavior-x:none; }
+.form-screen,.challenge-detail,.viewer-edit { touch-action:pan-y; }
+.osm-map-canvas { touch-action:none; }
