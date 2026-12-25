@@ -6,6 +6,7 @@ export type Challenge = {
   category: string
   referenceImage: string | null
   active: boolean
+  createdAt?: string
 }
 
 export type Memory = {

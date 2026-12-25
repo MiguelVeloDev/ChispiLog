@@ -1304,6 +1304,7 @@ h1,h2,h3,.wordmark,.challenge-card-caption,.section-heading h2 { font-family:var
 .achievement-badge-status { color:var(--badge-tint); font-size:8px; font-weight:750; letter-spacing:.09em; }
 .achievement-badge-copy h3 { margin:5px 0 3px; color:#29323b; font-size:12px; line-height:1.25; font-weight:700; }
 .achievement-badge-copy p { margin:0 0 9px; color:#7a8591; font-size:10px; line-height:1.35; }
+.achievement-badge-date { display:block; margin:-4px 0 8px; color:#969da4; font-size:9px; line-height:1.2; }
 .achievement-badge-track { height:4px; overflow:hidden; margin-top:auto; background:#edf0f3; }
 .achievement-badge-track i { display:block; height:100%; background:var(--badge-tint); }
 .achievement-toast { position:fixed; z-index:1000; top:max(12px,env(safe-area-inset-top)); left:50%; width:min(calc(100vw - 28px),420px); display:flex; align-items:center; gap:12px; padding:13px 16px; border:1px solid #d5e0d7; border-radius:12px; color:#27352c; background:#fff; box-shadow:0 12px 30px rgba(27,45,34,.18); transform:translateX(-50%); animation:achievement-toast-life 3s ease both; pointer-events:none; }
@@ -1362,6 +1363,7 @@ h1,h2,h3,.wordmark,.challenge-card-caption,.section-heading h2 { font-family:var
 .app-shell[data-theme="dark"] .detail-body .detail-note,.app-shell[data-theme="dark"] .detail-body .detail-hint { color:#a8b5c4; }
 .app-shell[data-theme="dark"] .achievement-group > header h2,.app-shell[data-theme="dark"] .achievement-badge-copy h3 { color:#edf3fb; }
 .app-shell[data-theme="dark"] .achievement-group > header p,.app-shell[data-theme="dark"] .achievement-badge-copy p { color:#a7b3c2; }
+.app-shell[data-theme="dark"] .achievement-badge-date { color:#9ba8b7; }
 .app-shell[data-theme="dark"] .achievements-intro { border-color:#354252; background:linear-gradient(120deg,#202c3b,#1b2532); }
 .app-shell[data-theme="dark"] .achievements-intro strong { color:#edf3fb; }
 .app-shell[data-theme="dark"] .achievements-intro p { color:#aab6c5; }

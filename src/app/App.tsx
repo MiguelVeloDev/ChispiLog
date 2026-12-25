@@ -508,7 +508,17 @@ const CONTINENT_ACHIEVEMENT_ART: Record<string, string> = {
   'América del Norte': 'continent-america-norte.png', 'América del Sur': 'continent-america-sur.png',
   'Oceanía': 'continent-oceania.png', 'Antártida': 'continent-antartida.png',
 }
-type AchievementData = { title: string; detail: string; current: number; target: number; tint: string; Icon: typeof Camera; artwork?: string; countryCode?: string }
+type AchievementData = { title: string; detail: string; current: number; target: number; tint: string; Icon: typeof Camera; artwork?: string; countryCode?: string; achievedAt?: string }
+function dateAtMilestone(dates: Array<string | null | undefined>, target: number): string | undefined {
+  if (target < 1) return undefined
+  const ordered = dates.filter((date): date is string => !!date && Number.isFinite(new Date(date).getTime())).sort()
+  return ordered.length >= target ? ordered[target - 1] : undefined
+}
+function achievementDateLabel(date?: string): string | undefined {
+  if (!date) return undefined
+  const parsed = new Date(date)
+  return Number.isFinite(parsed.getTime()) ? parsed.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : undefined
+}
 function AchievementCard({ achievement }: { achievement: AchievementData }) {
   const { title, detail, current, target, tint } = achievement
   const unlocked = current >= target
@@ -520,7 +530,7 @@ function AchievementCard({ achievement }: { achievement: AchievementData }) {
         {achievement.artwork ? <img className="achievement-medal-image" src={`${ACHIEVEMENT_ASSET_BASE}${achievement.artwork}`} alt="" loading="lazy" decoding="async" /> : <span><Medal size={34} strokeWidth={1.7}/></span>}
       </div>
     </div>
-    <div className="achievement-badge-copy"><div className="achievement-badge-status">{unlocked ? 'DESBLOQUEADA' : `${current} / ${target}`}</div><h3>{title}</h3><p>{detail}</p><div className="achievement-badge-track"><i style={{width:`${progress}%`}}/></div></div>
+    <div className="achievement-badge-copy"><div className="achievement-badge-status">{unlocked ? 'DESBLOQUEADA' : `${current} / ${target}`}</div><h3>{title}</h3><p>{detail}</p>{unlocked && <small className="achievement-badge-date">{achievementDateLabel(achievement.achievedAt) ? `Conseguido el ${achievementDateLabel(achievement.achievedAt)}` : 'Fecha no disponible'}</small>}<div className="achievement-badge-track"><i style={{width:`${progress}%`}}/></div></div>
   </article>
 }
 
@@ -541,31 +551,49 @@ function AchievementsScreen({ state, onBack }: { state: StoredState; onBack: () 
   const completionByChallenge = new globalThis.Map(state.completions.map(completion => [completion.challengeId, completion]))
   const standardChallenges = state.challenges.filter(challenge => challenge.category !== 'Retos Personalizados')
   const standardChallengeIds = new Set(standardChallenges.map(challenge => challenge.id))
-  const standardCompleted = state.completions.filter(completion => standardChallengeIds.has(completion.challengeId)).length
-  const retosAchievements = [1, 5, 10, 25, 50, 100, CHALLENGE_TOTAL].map(target => ({ title: target === CHALLENGE_TOTAL ? 'Completa todos los retos' : target === 1 ? 'Primer reto' : `${target} retos`, detail: target === CHALLENGE_TOTAL ? 'Completa los 150 retos principales.' : `Completa ${target === 1 ? 'tu primer reto' : `${target} retos principales`}.`, current: standardCompleted, target, tint: '#4d91d9', Icon: Camera, artwork: 'challenge-milestone.png' }))
+  const standardCompletions = state.completions.filter(completion => standardChallengeIds.has(completion.challengeId))
+  const standardCompleted = standardCompletions.length
+  const retosAchievements = [1, 5, 10, 25, 50, 100, CHALLENGE_TOTAL].map(target => ({ title: target === CHALLENGE_TOTAL ? 'Completa todos los retos' : target === 1 ? 'Primer reto' : `${target} retos`, detail: target === CHALLENGE_TOTAL ? 'Completa los 150 retos principales.' : `Completa ${target === 1 ? 'tu primer reto' : `${target} retos principales`}.`, current: standardCompleted, target, tint: '#4d91d9', Icon: Camera, artwork: 'challenge-milestone.png', achievedAt: dateAtMilestone(standardCompletions.map(completion => completion.completedAt), target) }))
   const categoryAchievements = CHALLENGE_GROUPS.flatMap(group => {
-    const count = state.challenges.filter(challenge => challenge.category === group.category && completionByChallenge.has(challenge.id)).length
-    const allInCategory = state.challenges.filter(challenge => challenge.category === group.category).length
+    const categoryChallenges = state.challenges.filter(challenge => challenge.category === group.category)
+    const categoryIds = new Set(categoryChallenges.map(challenge => challenge.id))
+    const categoryCompletions = state.completions.filter(completion => categoryIds.has(completion.challengeId))
+    const count = categoryCompletions.length
+    const allInCategory = categoryChallenges.length
     return [
-      { title: '1 reto', detail: `Completa un reto de ${group.category}.`, current: count, target: 1, tint: '#48a7a5', Icon: Compass, artwork: CATEGORY_ACHIEVEMENT_ART[group.category] },
-      { title: '5 retos', detail: `Completa cinco retos de ${group.category}.`, current: count, target: 5, tint: '#48a7a5', Icon: Compass, artwork: CATEGORY_ACHIEVEMENT_ART[group.category] },
-      { title: 'Completa todos', detail: `Completa los ${allInCategory} retos de ${group.category}.`, current: count, target: allInCategory, tint: '#48a7a5', Icon: Compass, artwork: CATEGORY_ACHIEVEMENT_ART[group.category] },
+      { title: '1 reto', detail: `Completa un reto de ${group.category}.`, current: count, target: 1, tint: '#48a7a5', Icon: Compass, artwork: CATEGORY_ACHIEVEMENT_ART[group.category], achievedAt: dateAtMilestone(categoryCompletions.map(completion => completion.completedAt), 1) },
+      { title: '5 retos', detail: `Completa cinco retos de ${group.category}.`, current: count, target: 5, tint: '#48a7a5', Icon: Compass, artwork: CATEGORY_ACHIEVEMENT_ART[group.category], achievedAt: dateAtMilestone(categoryCompletions.map(completion => completion.completedAt), 5) },
+      { title: 'Completa todos', detail: `Completa los ${allInCategory} retos de ${group.category}.`, current: count, target: allInCategory, tint: '#48a7a5', Icon: Compass, artwork: CATEGORY_ACHIEVEMENT_ART[group.category], achievedAt: dateAtMilestone(categoryCompletions.map(completion => completion.completedAt), allInCategory) },
     ]
   })
-  const customCount = state.challenges.filter(challenge => challenge.category === 'Retos Personalizados').length
-  const customAchievements = [1, 3, 5, 10].map(target => ({ title: target === 1 ? 'Crea tu primer reto' : target === 10 ? 'Crea 10 retos personalizados' : `Crea ${target} retos personalizados`, detail: `Añade ${target === 1 ? 'un reto propio' : `${target} retos a tu categoría personalizada`}.`, current: customCount, target, tint: '#a27ade', Icon: UserRound, artwork: CATEGORY_ACHIEVEMENT_ART['Nosotros'] }))
-  const continentSet = new Set(state.memories.map(memory => continentForMemory(memory, countryBoundaries)).filter((value): value is string => !!value))
-  const continentAchievements = ACHIEVEMENT_CONTINENTS.map(continent => ({ title: continent, detail: `Sube una foto en ${continent}.`, current: continentSet.has(continent) ? 1 : 0, target: 1, tint: '#48a7a5', Icon: MapPin, artwork: CONTINENT_ACHIEVEMENT_ART[continent] }))
-  const countryByKey = new globalThis.Map<string, { country: string; code?: string }>()
+  const customChallenges = state.challenges.filter(challenge => challenge.category === 'Retos Personalizados')
+  const customCount = customChallenges.length
+  const customDates = customChallenges.map(challenge => challenge.createdAt || completionByChallenge.get(challenge.id)?.completedAt)
+  const customAchievements = [1, 3, 5, 10].map(target => ({ title: target === 1 ? 'Crea tu primer reto' : target === 10 ? 'Crea 10 retos personalizados' : `Crea ${target} retos personalizados`, detail: `Añade ${target === 1 ? 'un reto propio' : `${target} retos a tu categoría personalizada`}.`, current: customCount, target, tint: '#a27ade', Icon: UserRound, artwork: CATEGORY_ACHIEVEMENT_ART['Nosotros'], achievedAt: dateAtMilestone(customDates, target) }))
+  const continentDateByName = new globalThis.Map<string, string>()
+  for (const memory of state.memories) {
+    const continent = continentForMemory(memory, countryBoundaries)
+    const date = memory.capturedAt || memory.createdAt
+    if (continent && (!continentDateByName.has(continent) || date < continentDateByName.get(continent)!)) continentDateByName.set(continent, date)
+  }
+  const continentAchievements = ACHIEVEMENT_CONTINENTS.map(continent => ({ title: continent, detail: `Sube una foto en ${continent}.`, current: continentDateByName.has(continent) ? 1 : 0, target: 1, tint: '#48a7a5', Icon: MapPin, artwork: CONTINENT_ACHIEVEMENT_ART[continent], achievedAt: continentDateByName.get(continent) }))
+  const countryByKey = new globalThis.Map<string, { country: string; code?: string; date: string }>()
   for (const memory of state.memories) {
     const place = countryForMemory(memory, countryBoundaries)
-    if (place) countryByKey.set(place.code || `name:${normalizePlace(place.country)}`, place)
+    if (place) {
+      const key = place.code || `name:${normalizePlace(place.country)}`
+      const date = memory.capturedAt || memory.createdAt
+      const existing = countryByKey.get(key)
+      if (!existing || date < existing.date) countryByKey.set(key, { ...place, date })
+    }
   }
   const countries = [...countryByKey.values()].sort((a,b)=>a.country.localeCompare(b.country,'es'))
-  const countryAchievements = countries.map(({ country, code }) => ({ title: country, detail: 'Primera fotografía guardada en este país.', current: 1, target: 1, tint: '#e5a84e', Icon: MapPin, artwork: 'country-frame.png', countryCode: code || countryFlagCode(country) }))
+  const countryAchievements = countries.map(({ country, code, date }) => ({ title: country, detail: 'Primera fotografía guardada en este país.', current: 1, target: 1, tint: '#e5a84e', Icon: MapPin, artwork: 'country-frame.png', countryCode: code || countryFlagCode(country), achievedAt: date }))
   const nonCountryAchievements = [...retosAchievements, ...categoryAchievements, ...customAchievements, ...continentAchievements]
   const allNonCountryUnlocked = nonCountryAchievements.every(achievement => achievement.current >= achievement.target)
-  const generalAchievement: AchievementData[] = [{title:'Colección completa',detail:'Consigue todos los hitos, excepto los de países.',current:allNonCountryUnlocked?1:0,target:1,tint:'#e2ad4d',Icon:Medal,artwork:'grand-diamond.png'}]
+  const allGeneralDatesKnown = nonCountryAchievements.every(achievement => !!achievementDateLabel(achievement.achievedAt))
+  const generalDate = allNonCountryUnlocked && allGeneralDatesKnown ? [...nonCountryAchievements.map(achievement => achievement.achievedAt!).sort()].at(-1) : undefined
+  const generalAchievement: AchievementData[] = [{title:'Colección completa',detail:'Consigue todos los hitos, excepto los de países.',current:allNonCountryUnlocked?1:0,target:1,tint:'#e2ad4d',Icon:Medal,artwork:'grand-diamond.png',achievedAt:generalDate}]
   return <div className="achievements-screen"><header className="page-header achievements-page-header"><div><p className="page-eyebrow">COLECCIÓN DE LOGROS</p><h1>Hitos</h1></div><button type="button" className="achievement-back-button" onClick={onBack}><ChevronLeft size={18}/><span>Retos</span></button></header>
     <div className="achievements-intro"><span><Medal size={28}/></span><div><strong>Tus fotos cuentan historias</strong><p>Completa objetivos y descubre nuevos lugares a través de tus recuerdos.</p></div></div>
     <AchievementGroup title="Hito general" detail="El objetivo más completo de tu colección." Icon={Medal} achievements={generalAchievement}/>
@@ -1120,14 +1148,17 @@ function UploadSuccess({ memory, onView, onContinue }: { memory: Memory; onView:
   </div>
 }
 
-const TUTORIAL_KEY = 'chispi-log-tutorial-completed-v1'
+const TUTORIAL_KEY = 'chispi-log-tutorial-completed-v2'
 const THEME_KEY = 'chispi-log-theme-v1'
 
 function WelcomeTutorial({ onClose, onComplete }: { onClose: () => void; onComplete: () => void }) {
   const [step, setStep] = useState(0)
   const slides = [
     { title: 'Bienvenido a ChispiLog', text: 'Guarda tus mejores fotos y convierte cada salida en un recuerdo.', Icon: Camera },
-    { title: 'Completa retos', text: 'Explora las categorías, elige una idea y sube la foto cuando la tengas.', Icon: Compass },
+    { title: 'Una app para hacer más fotos', text: 'ChispiLog está pensada para animarte a fotografiar más. Te propone metas e ideas para que siempre tengas una razón para coger la cámara.', Icon: Camera },
+    { title: 'Elige una idea y sal a buscarla', text: 'Cada reto te propone una foto concreta. Sal a la calle, observa lo que te rodea y completa el reto cuando captures esa imagen.', Icon: Compass },
+    { title: '150 retos para inspirarte', text: 'Hay 150 propuestas repartidas por categorías. Puedes elegir según lo que te apetezca y encontrar una idea nueva incluso en un día normal.', Icon: Images },
+    { title: 'Cada foto te acerca a un hito', text: 'Completar retos y fotografiar nuevos lugares desbloquea hitos. Así tus fotos se convierten también en un progreso que puedes ver y celebrar.', Icon: Medal },
     { title: 'Añade tus fotos', text: 'Usa Añadir para guardar recuerdos libres, asociarlos a un reto o ubicarlos en el mapa.', Icon: Images },
     { title: 'Vuelve a tus recuerdos', text: 'En Álbum puedes verlos por fecha, marcar tus favoritos y crear colecciones.', Icon: Map },
     { title: 'Inspírate', text: 'En Aprende encontrarás ideas de la comunidad y recursos para seguir practicando.', Icon: GraduationCap },

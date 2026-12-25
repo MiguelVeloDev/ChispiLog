@@ -175,6 +175,7 @@ export async function createCustomChallenge(title: string, existingChallenges: C
     category: 'Retos Personalizados',
     referenceImage: null,
     active: true,
+    createdAt: new Date().toISOString(),
   }
   const db = await openDatabase()
   await new Promise<void>((resolve, reject) => {
