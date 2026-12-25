@@ -450,7 +450,7 @@ function unlockedAchievementSnapshot(state: StoredState, boundaries: CountryBoun
   const standardCompleted = state.completions.filter(completion => standardIds.has(completion.challengeId)).length
   for (const target of [1, 5, 10, 25, 50, 100, CHALLENGE_TOTAL]) {
     const title = target === CHALLENGE_TOTAL ? 'Completa todos los retos' : target === 1 ? 'Primer reto' : `${target} retos`
-    add(`retos:${target}`, title, standardCompleted >= target, CATEGORY_ACHIEVEMENT_ART['Técnicas y creatividad fotográfica'])
+    add(`retos:${target}`, title, standardCompleted >= target, 'challenge-milestone.png')
   }
   const nonCountryUnlocked: boolean[] = []
   for (const group of CHALLENGE_GROUPS) {
@@ -536,7 +536,7 @@ function AchievementsScreen({ state, onBack }: { state: StoredState; onBack: () 
   const standardChallenges = state.challenges.filter(challenge => challenge.category !== 'Retos Personalizados')
   const standardChallengeIds = new Set(standardChallenges.map(challenge => challenge.id))
   const standardCompleted = state.completions.filter(completion => standardChallengeIds.has(completion.challengeId)).length
-  const retosAchievements = [1, 5, 10, 25, 50, 100, CHALLENGE_TOTAL].map(target => ({ title: target === CHALLENGE_TOTAL ? 'Completa todos los retos' : target === 1 ? 'Primer reto' : `${target} retos`, detail: target === CHALLENGE_TOTAL ? 'Completa los 150 retos principales.' : `Completa ${target === 1 ? 'tu primer reto' : `${target} retos principales`}.`, current: standardCompleted, target, tint: '#4d91d9', Icon: Camera, artwork: CATEGORY_ACHIEVEMENT_ART['Técnicas y creatividad fotográfica'] }))
+  const retosAchievements = [1, 5, 10, 25, 50, 100, CHALLENGE_TOTAL].map(target => ({ title: target === CHALLENGE_TOTAL ? 'Completa todos los retos' : target === 1 ? 'Primer reto' : `${target} retos`, detail: target === CHALLENGE_TOTAL ? 'Completa los 150 retos principales.' : `Completa ${target === 1 ? 'tu primer reto' : `${target} retos principales`}.`, current: standardCompleted, target, tint: '#4d91d9', Icon: Camera, artwork: 'challenge-milestone.png' }))
   const categoryAchievements = CHALLENGE_GROUPS.flatMap(group => {
     const count = state.challenges.filter(challenge => challenge.category === group.category && completionByChallenge.has(challenge.id)).length
     const allInCategory = state.challenges.filter(challenge => challenge.category === group.category).length
