@@ -1058,9 +1058,17 @@ h1,h2,h3,.wordmark,.challenge-card-caption,.section-heading h2 { font-family:var
 .learn-tile { aspect-ratio:1.12/1; align-items:flex-start; justify-content:flex-end; gap:5px; padding:15px; border:1px solid #e4e6e8; border-radius:5px!important; color:#363c43; background:#fff; box-shadow:0 2px 6px rgba(29,36,43,.035); text-align:left; }
 .learn-tile:hover { border-color:#cdd5d9; background:#fbfcfc; }
 .learn-tile-icon { position:absolute; top:14px; left:14px; width:39px; height:39px; display:grid; place-items:center; border-radius:5px; color:#4f7772; background:#eef4f2; }
+.learn-tile-art { position:absolute; top:52px; right:14px; color:#6b958c; opacity:.2; }
+.learn-tile-1 { background:linear-gradient(145deg,#fff 52%,#f0f6f3); }
 .learn-tile-2 .learn-tile-icon { color:#6b6b8a; background:#f0f0f6; }
+.learn-tile-2 { background:linear-gradient(145deg,#fff 52%,#f3f3f8); }
+.learn-tile-2 .learn-tile-art { color:#7978a2; }
 .learn-tile-3 .learn-tile-icon { color:#92734a; background:#f7f2e9; }
+.learn-tile-3 { background:linear-gradient(145deg,#fff 52%,#f8f5ed); }
+.learn-tile-3 .learn-tile-art { color:#a88c62; }
 .learn-tile-4 .learn-tile-icon { color:#8b675f; background:#f6eeeb; }
+.learn-tile-4 { background:linear-gradient(145deg,#fff 52%,#f8f1ee); }
+.learn-tile-4 .learn-tile-art { color:#a1786d; }
 .learn-tile > strong { color:#22282d; font-family:var(--body-font); font-size:16px; font-weight:650; letter-spacing:-.025em; }
 .learn-tile > small { max-width:190px; color:#818991; font-size:11px; line-height:1.35; }
 .learn-tile-arrow { position:absolute; right:12px; bottom:14px; color:#9aa2a8; }
