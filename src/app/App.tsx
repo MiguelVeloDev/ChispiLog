@@ -354,6 +354,66 @@ function countryFlagCode(country: string): string | undefined {
   const canonical = COUNTRY_ALIASES[normalized] || country
   return COUNTRY_FLAG_CODES[normalizePlace(canonical)]
 }
+const COUNTRY_NAME_BY_FLAG_CODE = new globalThis.Map(Object.values(COUNTRY_CONTINENTS).flat().flatMap(country => {
+  const code = countryFlagCode(country)
+  return code ? [[code, country] as const] : []
+}))
+type CountryPosition = [number, number, ...number[]]
+type CountryGeometry = { type: 'Polygon'; coordinates: CountryPosition[][] } | { type: 'MultiPolygon'; coordinates: CountryPosition[][][] }
+type CountryBoundary = { name: string; code: string; bounds: [number, number, number, number]; polygons: CountryPosition[][][] }
+type CountryGeoJson = { features?: Array<{ properties?: { name?: string; 'ISO3166-1-Alpha-2'?: string }; geometry?: CountryGeometry | null }> }
+let countryBoundaryRequest: Promise<CountryBoundary[]> | undefined
+function loadCountryBoundaries(): Promise<CountryBoundary[]> {
+  if (!countryBoundaryRequest) {
+    countryBoundaryRequest = fetch(`${import.meta.env.BASE_URL}data/countries.geojson`).then(async response => {
+      if (!response.ok) throw new Error('No se pudieron cargar los límites de países.')
+      const geojson = await response.json() as CountryGeoJson
+      return (geojson.features ?? []).flatMap(feature => {
+        const code = feature.properties?.['ISO3166-1-Alpha-2']?.toLowerCase()
+        const name = feature.properties?.name
+        const geometry = feature.geometry
+        if (!code || !/^[a-z]{2}$/.test(code) || !name || !geometry) return []
+        const polygons: CountryPosition[][][] = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
+        const outerPoints = polygons.flatMap(polygon => polygon[0] ?? [])
+        if (!outerPoints.length) return []
+        const bounds = outerPoints.reduce<[number, number, number, number]>((current, position) => [Math.min(current[0], position[0]), Math.min(current[1], position[1]), Math.max(current[2], position[0]), Math.max(current[3], position[1])], [Infinity, Infinity, -Infinity, -Infinity])
+        return [{ name, code, polygons, bounds }]
+      })
+    }).catch(error => { countryBoundaryRequest = undefined; throw error })
+  }
+  return countryBoundaryRequest
+}
+function pointInCountryRing(longitude: number, latitude: number, ring: CountryPosition[]): boolean {
+  let inside = false
+  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index, index += 1) {
+    const [currentLongitude, currentLatitude] = ring[index]
+    const [previousLongitude, previousLatitude] = ring[previous]
+    const crossesLatitude = (currentLatitude > latitude) !== (previousLatitude > latitude)
+    if (crossesLatitude && longitude < (previousLongitude - currentLongitude) * (latitude - currentLatitude) / (previousLatitude - currentLatitude) + currentLongitude) inside = !inside
+  }
+  return inside
+}
+function countryBoundaryAt(memory: Memory, boundaries: CountryBoundary[]): CountryBoundary | undefined {
+  const latitude = memory.latitude
+  const longitude = memory.longitude
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude === null || longitude === null) return undefined
+  return boundaries.find(boundary => {
+    const [west, south, east, north] = boundary.bounds
+    if (longitude < west || longitude > east || latitude < south || latitude > north) return false
+    return boundary.polygons.some(polygon => {
+      const [outerRing, ...holes] = polygon
+      return !!outerRing && pointInCountryRing(longitude, latitude, outerRing) && !holes.some(hole => pointInCountryRing(longitude, latitude, hole))
+    })
+  })
+}
+function countryForMemory(memory: Memory, boundaries: CountryBoundary[]): { country: string; code?: string } | undefined {
+  const textCountry = countryFromMemory(memory)
+  const textCode = textCountry ? countryFlagCode(textCountry) : undefined
+  if (textCountry && textCode) return { country: COUNTRY_NAME_BY_FLAG_CODE.get(textCode) || textCountry, code: textCode }
+  const boundary = countryBoundaryAt(memory, boundaries)
+  if (boundary) return { country: COUNTRY_NAME_BY_FLAG_CODE.get(boundary.code) || boundary.name, code: boundary.code }
+  return textCountry ? { country: textCountry } : undefined
+}
 function countryFromMemory(memory: Memory): string | undefined {
   const place = memory.locationName?.trim()
   if (!place) return undefined
@@ -416,6 +476,12 @@ function AchievementGroup({ title, detail, Icon, achievements }: { title: string
 }
 
 function AchievementsScreen({ state, onBack }: { state: StoredState; onBack: () => void }) {
+  const [countryBoundaries, setCountryBoundaries] = useState<CountryBoundary[]>([])
+  useEffect(() => {
+    let active = true
+    void loadCountryBoundaries().then(boundaries => { if (active) setCountryBoundaries(boundaries) }).catch(() => undefined)
+    return () => { active = false }
+  }, [])
   const completionByChallenge = new globalThis.Map(state.completions.map(completion => [completion.challengeId, completion]))
   const standardChallenges = state.challenges.filter(challenge => challenge.category !== 'Retos Personalizados')
   const standardChallengeIds = new Set(standardChallenges.map(challenge => challenge.id))
@@ -434,9 +500,13 @@ function AchievementsScreen({ state, onBack }: { state: StoredState; onBack: () 
   const customAchievements = [1, 3, 5, 10].map(target => ({ title: target === 1 ? 'Crea tu primer reto' : target === 10 ? 'Crea 10 retos personalizados' : `Crea ${target} retos personalizados`, detail: `Añade ${target === 1 ? 'un reto propio' : `${target} retos a tu categoría personalizada`}.`, current: customCount, target, tint: '#a27ade', Icon: UserRound, artwork: CATEGORY_ACHIEVEMENT_ART['Nosotros'] }))
   const continentSet = new Set(state.memories.map(continentFromMemory).filter((value): value is string => !!value))
   const continentAchievements = ACHIEVEMENT_CONTINENTS.map(continent => ({ title: continent, detail: `Sube una foto en ${continent}.`, current: continentSet.has(continent) ? 1 : 0, target: 1, tint: '#48a7a5', Icon: MapPin, artwork: CONTINENT_ACHIEVEMENT_ART[continent] }))
-  const countrySet = new Set(state.memories.map(countryFromMemory).filter((value): value is string => !!value))
-  const countries = [...countrySet].sort((a,b)=>a.localeCompare(b,'es'))
-  const countryAchievements = countries.map(country => ({ title: country, detail: 'Primera fotografía guardada en este país.', current: 1, target: 1, tint: '#e5a84e', Icon: MapPin, artwork: 'country-frame.png', countryCode: countryFlagCode(country) }))
+  const countryByKey = new globalThis.Map<string, { country: string; code?: string }>()
+  for (const memory of state.memories) {
+    const place = countryForMemory(memory, countryBoundaries)
+    if (place) countryByKey.set(place.code || `name:${normalizePlace(place.country)}`, place)
+  }
+  const countries = [...countryByKey.values()].sort((a,b)=>a.country.localeCompare(b.country,'es'))
+  const countryAchievements = countries.map(({ country, code }) => ({ title: country, detail: 'Primera fotografía guardada en este país.', current: 1, target: 1, tint: '#e5a84e', Icon: MapPin, artwork: 'country-frame.png', countryCode: code || countryFlagCode(country) }))
   const nonCountryAchievements = [...retosAchievements, ...categoryAchievements, ...customAchievements, ...continentAchievements]
   const allNonCountryUnlocked = nonCountryAchievements.every(achievement => achievement.current >= achievement.target)
   const generalAchievement: AchievementData[] = [{title:'Colección completa',detail:'Consigue todos los hitos, excepto los de países.',current:allNonCountryUnlocked?1:0,target:1,tint:'#e2ad4d',Icon:Medal,artwork:CATEGORY_ACHIEVEMENT_ART['Viajes y lugares']}]
