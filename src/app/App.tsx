@@ -2,9 +2,9 @@
 import exifr from 'exifr'
 import type { TouchEvent as ReactTouchEvent } from 'react'
 import {
-  CalendarDays, Camera, Check, ChevronRight, Circle, Compass, Download, Upload, Share2, GraduationCap,
+  CalendarDays, Camera, Check, ChevronRight, Circle, Compass, Download, Upload, Share2, GraduationCap, Play,
   Home, Images, Map, MapPin, Search, X, Target, BookOpen, Pencil, MoreHorizontal, Heart, Shuffle,
-  Plane, TreePine, Dog, Building2, Palette, LockKeyhole, UsersRound,
+  Plane, TreePine, Dog, Building2, Palette, LockKeyhole, UsersRound, Film, FolderOpen,
 } from 'lucide-react'
 import { CHALLENGE_CATALOG, CHALLENGE_GROUPS, CHALLENGE_TOTAL, REFERENCE_PHOTOS } from '../data/challenges'
 import { downloadBackup, exportBackup, importBackup } from '../features/local-data/backup'
@@ -299,7 +299,28 @@ function ChallengesScreen({ state, onOpenChallenge }: { state: StoredState; onOp
 }
 
 function LearnScreen() {
-  return <div className="learn-screen"><header className="page-header"><div><h1>Aprende</h1></div></header><div className="learn-grid" aria-label="Cuatro espacios de aprendizaje">{[1,2,3,4].map(number=><article className="learn-tile" key={number} aria-label={`Espacio ${number}, por definir`}><span>{String(number).padStart(2,'0')}</span><div aria-hidden="true"><GraduationCap size={24}/></div></article>)}</div></div>
+  const sections = [
+    { title: 'Cursos', Icon: GraduationCap },
+    { title: 'Videos', Icon: Film },
+    { title: 'Archivos', Icon: FolderOpen, href: `${import.meta.env.BASE_URL}learn/Fotografia-desde-cero-Kike-Arnaiz.pdf` },
+    { title: 'Ejemplos fotos', Icon: Images },
+  ]
+  return <div className="learn-screen">
+    <header className="page-header"><div><h1>Aprende</h1></div></header>
+    <section className="learn-video-section" aria-labelledby="learn-camera-title">
+      <h2 id="learn-camera-title">Sobre tu cámara</h2>
+      <div className="learn-video-placeholder" aria-label="Espacio reservado para un vídeo sobre tu cámara">
+        <div className="learn-video-play" aria-hidden="true"><Play size={25} fill="currentColor" strokeWidth={1.5}/></div>
+        <span>Vídeo próximamente</span>
+      </div>
+    </section>
+    <div className="learn-grid" aria-label="Recursos de aprendizaje">
+      {sections.map(({ title, Icon, href }) => href
+        ? <a className="learn-tile" key={title} href={href} target="_blank" rel="noreferrer" aria-label={`${title}: abrir Fotografía desde cero`}><div aria-hidden="true"><Icon size={27} strokeWidth={1.8}/></div><strong>{title}</strong></a>
+        : <article className="learn-tile" key={title} aria-label={title}><div aria-hidden="true"><Icon size={27} strokeWidth={1.8}/></div><strong>{title}</strong></article>
+      )}
+    </div>
+  </div>
 }
 
 function CategoryPicker({ categories, selected, onSelect, onClose }: { categories: string[]; selected: string; onSelect: (category: string) => void; onClose: () => void }) {
