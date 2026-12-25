@@ -1,4 +1,4 @@
-const CACHE_NAME = 'frame-shell-v2'
+const CACHE_NAME = 'frame-shell-v3'
 const APP_BASE = new URL('./', self.registration.scope).href
 const APP_SHELL = [APP_BASE]
 

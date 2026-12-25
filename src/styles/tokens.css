@@ -1293,7 +1293,12 @@ h1,h2,h3,.wordmark,.challenge-card-caption,.section-heading h2 { font-family:var
 .achievement-badge-art::after { width:78px; height:78px; }
 .achievement-badge-art > span { position:relative; z-index:1; width:48px; height:48px; display:grid; place-items:center; border:1px solid color-mix(in srgb,var(--badge-tint) 28%,white); border-radius:50%; color:var(--badge-tint); background:rgba(255,255,255,.82); }
 .achievement-badge-art > i { position:absolute; bottom:8px; z-index:1; color:color-mix(in srgb,var(--badge-tint) 72%,#55616e); font-size:8px; font-style:normal; font-weight:750; letter-spacing:.12em; }
-.achievement-badge-card.locked .achievement-badge-art { filter:saturate(.38); }
+.achievement-badge-card.locked .achievement-badge-art { filter:grayscale(1); }
+.achievement-medal-image { position:absolute; inset:0; z-index:2; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 3px 4px rgba(48,35,18,.18)); }
+.achievement-country-flag { position:absolute; top:19%; left:21%; z-index:1; width:58%; height:58%; display:grid; place-items:center; overflow:hidden; clip-path:circle(50%); }
+.achievement-country-flag img { display:block; width:100%; height:100%; object-fit:fill; }
+.achievement-country-flag-fallback { width:100%; height:100%; display:grid; place-items:center; color:#7f6a4b; background:linear-gradient(145deg,#eee7da,#c9baa1); font-size:clamp(22px,7vw,46px); }
+.achievement-country-flag-fallback[hidden] { display:none; }
 .achievement-badge-copy { min-height:100px; display:flex; flex:1; flex-direction:column; padding:10px 11px 11px; }
 .achievement-badge-status { color:var(--badge-tint); font-size:8px; font-weight:750; letter-spacing:.09em; }
 .achievement-badge-copy h3 { margin:5px 0 3px; color:#29323b; font-size:12px; line-height:1.25; font-weight:700; }

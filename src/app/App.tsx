@@ -323,6 +323,36 @@ const COUNTRY_ALIASES: Record<string, string> = {
   'south korea': 'Corea del Sur', 'north korea': 'Corea del Norte', 'south africa': 'Sudáfrica', 'new zealand': 'Nueva Zelanda',
   'the netherlands': 'Países Bajos', 'netherlands': 'Países Bajos', 'czech republic': 'República Checa', 'czechia': 'República Checa',
   'uae': 'Emiratos Árabes Unidos', 'united arab emirates': 'Emiratos Árabes Unidos', 'saudi arabia': 'Arabia Saudí', 'ivory coast': 'Costa de Marfil',
+  'afghanistan': 'Afganistán', 'algeria': 'Argelia', 'angola': 'Angola', 'belarus': 'Bielorrusia', 'belgium': 'Bélgica', 'benin': 'Benín', 'bolivia': 'Bolivia', 'botswana': 'Botsuana',
+  'brazil': 'Brasil', 'bulgaria': 'Bulgaria', 'burkina faso': 'Burkina Faso', 'cambodia': 'Camboya', 'cameroon': 'Camerún', 'canada': 'Canadá', 'cape verde': 'Cabo Verde',
+  'chile': 'Chile', 'china': 'China', 'colombia': 'Colombia', 'congo': 'Congo', 'costa rica': 'Costa Rica', 'croatia': 'Croacia', 'cuba': 'Cuba', 'cyprus': 'Chipre',
+  'denmark': 'Dinamarca', 'dominican republic': 'República Dominicana', 'ecuador': 'Ecuador', 'egypt': 'Egipto', 'estonia': 'Estonia', 'ethiopia': 'Etiopía', 'finland': 'Finlandia',
+  'fiji': 'Fiyi', 'france': 'Francia', 'georgia': 'Georgia', 'germany': 'Alemania', 'ghana': 'Ghana', 'greece': 'Grecia', 'guatemala': 'Guatemala', 'haiti': 'Haití',
+  'honduras': 'Honduras', 'hungary': 'Hungría', 'iceland': 'Islandia', 'india': 'India', 'indonesia': 'Indonesia', 'iran': 'Irán', 'iraq': 'Irak', 'ireland': 'Irlanda',
+  'israel': 'Israel', 'italy': 'Italia', 'jamaica': 'Jamaica', 'japan': 'Japón', 'jordan': 'Jordania', 'kenya': 'Kenia', 'kuwait': 'Kuwait', 'latvia': 'Letonia',
+  'lebanon': 'Líbano', 'libya': 'Libia', 'lithuania': 'Lituania', 'luxembourg': 'Luxemburgo', 'madagascar': 'Madagascar', 'malaysia': 'Malasia', 'maldives': 'Maldivas',
+  'malta': 'Malta', 'mexico': 'México', 'mongolia': 'Mongolia', 'montenegro': 'Montenegro', 'morocco': 'Marruecos', 'nepal': 'Nepal', 'nicaragua': 'Nicaragua',
+  'nigeria': 'Nigeria', 'norway': 'Noruega', 'pakistan': 'Pakistán', 'panama': 'Panamá', 'paraguay': 'Paraguay', 'peru': 'Perú', 'philippines': 'Filipinas', 'poland': 'Polonia',
+  'portugal': 'Portugal', 'qatar': 'Catar', 'romania': 'Rumanía', 'russia': 'Rusia', 'senegal': 'Senegal', 'serbia': 'Serbia', 'singapore': 'Singapur', 'slovakia': 'Eslovaquia',
+  'slovenia': 'Eslovenia', 'somalia': 'Somalia', 'spain': 'España', 'sri lanka': 'Sri Lanka', 'sudan': 'Sudán', 'sweden': 'Suecia', 'switzerland': 'Suiza', 'syria': 'Siria',
+  'taiwan': 'Taiwán', 'tanzania': 'Tanzania', 'thailand': 'Tailandia', 'tunisia': 'Túnez', 'turkey': 'Turquía', 'uganda': 'Uganda', 'ukraine': 'Ucrania', 'uruguay': 'Uruguay',
+  'venezuela': 'Venezuela', 'vietnam': 'Vietnam', 'zambia': 'Zambia', 'zimbabwe': 'Zimbabue',
+}
+const COUNTRY_FLAG_CODES: Record<string, string> = Object.fromEntries(`
+Argelia:dz|Angola:ao|Benín:bj|Botsuana:bw|Burkina Faso:bf|Burundi:bi|Cabo Verde:cv|Camerún:cm|Chad:td|Comoras:km|Congo:cg|Egipto:eg|Eritrea:er|Esuatini:sz|Etiopía:et|Gabón:ga|Gambia:gm|Ghana:gh|Guinea:gn|Kenia:ke|Lesoto:ls|Liberia:lr|Libia:ly|Madagascar:mg|Malaui:mw|Mali:ml|Marruecos:ma|Mauricio:mu|Mauritania:mr|Mozambique:mz|Namibia:na|Níger:ne|Nigeria:ng|Ruanda:rw|Senegal:sn|Seychelles:sc|Sierra Leona:sl|Somalia:so|Sudáfrica:za|Sudán:sd|Tanzania:tz|Togo:tg|Túnez:tn|Uganda:ug|Zambia:zm|Zimbabue:zw|
+Afganistán:af|Arabia Saudí:sa|Armenia:am|Azerbaiyán:az|Bangladés:bd|Baréin:bh|Birmania:mm|Brunéi:bn|Bután:bt|Camboya:kh|Catar:qa|China:cn|Chipre:cy|Corea del Norte:kp|Corea del Sur:kr|Emiratos Árabes Unidos:ae|Filipinas:ph|Georgia:ge|India:in|Indonesia:id|Irak:iq|Irán:ir|Israel:il|Japón:jp|Jordania:jo|Kazajistán:kz|Kirguistán:kg|Kuwait:kw|Laos:la|Líbano:lb|Malasia:my|Maldivas:mv|Mongolia:mn|Nepal:np|Omán:om|Pakistán:pk|Singapur:sg|Siria:sy|Sri Lanka:lk|Tailandia:th|Taiwán:tw|Tayikistán:tj|Timor Oriental:tl|Turkmenistán:tm|Uzbekistán:uz|Vietnam:vn|Yemen:ye|
+Albania:al|Alemania:de|Andorra:ad|Austria:at|Bélgica:be|Bielorrusia:by|Bosnia:ba|Bulgaria:bg|Croacia:hr|Dinamarca:dk|Eslovaquia:sk|Eslovenia:si|España:es|Estonia:ee|Finlandia:fi|Francia:fr|Grecia:gr|Hungría:hu|Irlanda:ie|Islandia:is|Italia:it|Kosovo:xk|Letonia:lv|Liechtenstein:li|Lituania:lt|Luxemburgo:lu|Malta:mt|Moldavia:md|Mónaco:mc|Montenegro:me|Noruega:no|Países Bajos:nl|Polonia:pl|Portugal:pt|Reino Unido:gb|República Checa:cz|Rumanía:ro|Rusia:ru|San Marino:sm|Serbia:rs|Suecia:se|Suiza:ch|Ucrania:ua|Vaticano:va|
+Antigua y Barbuda:ag|Bahamas:bs|Barbados:bb|Belice:bz|Canadá:ca|Costa Rica:cr|Cuba:cu|Dominica:dm|El Salvador:sv|Estados Unidos:us|Granada:gd|Guatemala:gt|Haití:ht|Honduras:hn|Jamaica:jm|México:mx|Nicaragua:ni|Panamá:pa|República Dominicana:do|San Cristóbal y Nieves:kn|Santa Lucía:lc|San Vicente y las Granadinas:vc|Trinidad y Tobago:tt|
+Argentina:ar|Bolivia:bo|Brasil:br|Chile:cl|Colombia:co|Ecuador:ec|Guyana:gy|Paraguay:py|Perú:pe|Surinam:sr|Uruguay:uy|Venezuela:ve|
+Australia:au|Fiyi:fj|Kiribati:ki|Micronesia:fm|Nauru:nr|Nueva Zelanda:nz|Palaos:pw|Papúa Nueva Guinea:pg|Samoa:ws|Tonga:to|Tuvalu:tv|Vanuatu:vu|Antártida:aq|Turquía:tr|Costa de Marfil:ci
+`.trim().split('|').map(entry => {
+  const separator = entry.lastIndexOf(':')
+  return [normalizePlace(entry.slice(0, separator)), entry.slice(separator + 1)]
+}))
+function countryFlagCode(country: string): string | undefined {
+  const normalized = normalizePlace(country)
+  const canonical = COUNTRY_ALIASES[normalized] || country
+  return COUNTRY_FLAG_CODES[normalizePlace(canonical)]
 }
 function countryFromMemory(memory: Memory): string | undefined {
   const place = memory.locationName?.trim()
@@ -350,13 +380,31 @@ function continentFromMemory(memory: Memory): string | undefined {
   return country ? COUNTRY_LOOKUP.get(normalizePlace(country))?.continent : undefined
 }
 
-type AchievementData = { title: string; detail: string; current: number; target: number; tint: string; Icon: typeof Camera }
+const ACHIEVEMENT_ASSET_BASE = `${import.meta.env.BASE_URL}images/achievements/`
+const CATEGORY_ACHIEVEMENT_ART: Record<string, string> = {
+  'Viajes y lugares': 'category-viajes.png',
+  'Naturaleza y paisajes': 'category-naturaleza.png',
+  'Animales': 'category-animales.png',
+  'Ciudades, objetos y escenas': 'category-ciudades.png',
+  'Técnicas y creatividad fotográfica': 'category-tecnicas.png',
+  'Retos de color': 'category-color.png',
+  'Nosotros': 'category-nosotros.png',
+}
+const CONTINENT_ACHIEVEMENT_ART: Record<string, string> = {
+  'África': 'continent-africa.png', 'Asia': 'continent-asia.png', 'Europa': 'continent-europa.png',
+  'América del Norte': 'continent-america-norte.png', 'América del Sur': 'continent-america-sur.png',
+  'Oceanía': 'continent-oceania.png', 'Antártida': 'continent-antartida.png',
+}
+type AchievementData = { title: string; detail: string; current: number; target: number; tint: string; Icon: typeof Camera; artwork?: string; countryCode?: string }
 function AchievementCard({ achievement }: { achievement: AchievementData }) {
   const { title, detail, current, target, tint } = achievement
   const unlocked = current >= target
   const progress = Math.min(100, Math.round(current / target * 100))
   return <article className={`achievement-badge-card ${unlocked ? 'unlocked' : 'locked'}`} style={{'--badge-tint':tint} as CSSProperties}>
-    <div className="achievement-badge-art" aria-label="Placeholder de medalla"><span><Medal size={34} strokeWidth={1.7}/></span></div>
+    <div className={`achievement-badge-art ${achievement.countryCode ? 'has-country-flag' : ''}`} role="img" aria-label={`Medalla ${title}${unlocked ? ', desbloqueada' : ', pendiente'}`}>
+      {achievement.countryCode && <div className="achievement-country-flag"><img src={`https://flagcdn.com/${achievement.countryCode}.svg`} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; const fallback = event.currentTarget.nextElementSibling; if (fallback instanceof HTMLElement) fallback.hidden = false }} /><span className="achievement-country-flag-fallback" hidden>🌐</span></div>}
+      {achievement.artwork ? <img className="achievement-medal-image" src={`${ACHIEVEMENT_ASSET_BASE}${achievement.artwork}`} alt="" loading="lazy" decoding="async" /> : <span><Medal size={34} strokeWidth={1.7}/></span>}
+    </div>
     <div className="achievement-badge-copy"><div className="achievement-badge-status">{unlocked ? 'DESBLOQUEADA' : `${current} / ${target}`}</div><h3>{title}</h3><p>{detail}</p><div className="achievement-badge-track"><i style={{width:`${progress}%`}}/></div></div>
   </article>
 }
@@ -372,26 +420,26 @@ function AchievementsScreen({ state, onBack }: { state: StoredState; onBack: () 
   const standardChallenges = state.challenges.filter(challenge => challenge.category !== 'Retos Personalizados')
   const standardChallengeIds = new Set(standardChallenges.map(challenge => challenge.id))
   const standardCompleted = state.completions.filter(completion => standardChallengeIds.has(completion.challengeId)).length
-  const retosAchievements = [1, 5, 10, 25, 50, 100, CHALLENGE_TOTAL].map(target => ({ title: target === CHALLENGE_TOTAL ? 'Completa todos los retos' : target === 1 ? 'Primer reto' : `${target} retos`, detail: target === CHALLENGE_TOTAL ? 'Completa los 150 retos principales.' : `Completa ${target === 1 ? 'tu primer reto' : `${target} retos principales`}.`, current: standardCompleted, target, tint: '#4d91d9', Icon: Camera }))
+  const retosAchievements = [1, 5, 10, 25, 50, 100, CHALLENGE_TOTAL].map(target => ({ title: target === CHALLENGE_TOTAL ? 'Completa todos los retos' : target === 1 ? 'Primer reto' : `${target} retos`, detail: target === CHALLENGE_TOTAL ? 'Completa los 150 retos principales.' : `Completa ${target === 1 ? 'tu primer reto' : `${target} retos principales`}.`, current: standardCompleted, target, tint: '#4d91d9', Icon: Camera, artwork: CATEGORY_ACHIEVEMENT_ART['Técnicas y creatividad fotográfica'] }))
   const categoryAchievements = CHALLENGE_GROUPS.flatMap(group => {
     const count = state.challenges.filter(challenge => challenge.category === group.category && completionByChallenge.has(challenge.id)).length
     const allInCategory = state.challenges.filter(challenge => challenge.category === group.category).length
     return [
-      { title: '1 reto', detail: `Completa un reto de ${group.category}.`, current: count, target: 1, tint: '#48a7a5', Icon: Compass },
-      { title: '5 retos', detail: `Completa cinco retos de ${group.category}.`, current: count, target: 5, tint: '#48a7a5', Icon: Compass },
-      { title: 'Completa todos', detail: `Completa los ${allInCategory} retos de ${group.category}.`, current: count, target: allInCategory, tint: '#48a7a5', Icon: Compass },
+      { title: '1 reto', detail: `Completa un reto de ${group.category}.`, current: count, target: 1, tint: '#48a7a5', Icon: Compass, artwork: CATEGORY_ACHIEVEMENT_ART[group.category] },
+      { title: '5 retos', detail: `Completa cinco retos de ${group.category}.`, current: count, target: 5, tint: '#48a7a5', Icon: Compass, artwork: CATEGORY_ACHIEVEMENT_ART[group.category] },
+      { title: 'Completa todos', detail: `Completa los ${allInCategory} retos de ${group.category}.`, current: count, target: allInCategory, tint: '#48a7a5', Icon: Compass, artwork: CATEGORY_ACHIEVEMENT_ART[group.category] },
     ]
   })
   const customCount = state.challenges.filter(challenge => challenge.category === 'Retos Personalizados').length
-  const customAchievements = [1, 3, 5, 10].map(target => ({ title: target === 1 ? 'Crea tu primer reto' : target === 10 ? 'Crea 10 retos personalizados' : `Crea ${target} retos personalizados`, detail: `Añade ${target === 1 ? 'un reto propio' : `${target} retos a tu categoría personalizada`}.`, current: customCount, target, tint: '#a27ade', Icon: UserRound }))
+  const customAchievements = [1, 3, 5, 10].map(target => ({ title: target === 1 ? 'Crea tu primer reto' : target === 10 ? 'Crea 10 retos personalizados' : `Crea ${target} retos personalizados`, detail: `Añade ${target === 1 ? 'un reto propio' : `${target} retos a tu categoría personalizada`}.`, current: customCount, target, tint: '#a27ade', Icon: UserRound, artwork: CATEGORY_ACHIEVEMENT_ART['Nosotros'] }))
   const continentSet = new Set(state.memories.map(continentFromMemory).filter((value): value is string => !!value))
-  const continentAchievements = ACHIEVEMENT_CONTINENTS.map(continent => ({ title: continent, detail: `Sube una foto en ${continent}.`, current: continentSet.has(continent) ? 1 : 0, target: 1, tint: '#48a7a5', Icon: MapPin }))
+  const continentAchievements = ACHIEVEMENT_CONTINENTS.map(continent => ({ title: continent, detail: `Sube una foto en ${continent}.`, current: continentSet.has(continent) ? 1 : 0, target: 1, tint: '#48a7a5', Icon: MapPin, artwork: CONTINENT_ACHIEVEMENT_ART[continent] }))
   const countrySet = new Set(state.memories.map(countryFromMemory).filter((value): value is string => !!value))
   const countries = [...countrySet].sort((a,b)=>a.localeCompare(b,'es'))
-  const countryAchievements = countries.map(country => ({ title: country, detail: 'Primera fotografía guardada en este país.', current: 1, target: 1, tint: '#e5a84e', Icon: MapPin }))
+  const countryAchievements = countries.map(country => ({ title: country, detail: 'Primera fotografía guardada en este país.', current: 1, target: 1, tint: '#e5a84e', Icon: MapPin, artwork: 'country-frame.png', countryCode: countryFlagCode(country) }))
   const nonCountryAchievements = [...retosAchievements, ...categoryAchievements, ...customAchievements, ...continentAchievements]
   const allNonCountryUnlocked = nonCountryAchievements.every(achievement => achievement.current >= achievement.target)
-  const generalAchievement: AchievementData[] = [{title:'Colección completa',detail:'Consigue todos los hitos, excepto los de países.',current:allNonCountryUnlocked?1:0,target:1,tint:'#e2ad4d',Icon:Medal}]
+  const generalAchievement: AchievementData[] = [{title:'Colección completa',detail:'Consigue todos los hitos, excepto los de países.',current:allNonCountryUnlocked?1:0,target:1,tint:'#e2ad4d',Icon:Medal,artwork:CATEGORY_ACHIEVEMENT_ART['Viajes y lugares']}]
   return <div className="achievements-screen"><header className="page-header achievements-page-header"><div><p className="page-eyebrow">COLECCIÓN DE LOGROS</p><h1>Hitos</h1></div><button type="button" className="achievement-back-button" onClick={onBack}><ChevronLeft size={18}/><span>Retos</span></button></header>
     <div className="achievements-intro"><span><Medal size={28}/></span><div><strong>Tus fotos cuentan historias</strong><p>Completa objetivos y descubre nuevos lugares a través de tus recuerdos.</p></div></div>
     <AchievementGroup title="Hito general" detail="El objetivo más completo de tu colección." Icon={Medal} achievements={generalAchievement}/>
@@ -399,7 +447,7 @@ function AchievementsScreen({ state, onBack }: { state: StoredState; onBack: () 
     <AchievementGroup title="Categorías" detail="Completa retos en cada categoría." Icon={Compass} achievements={categoryAchievements}/>
     <AchievementGroup title="Retos personalizados" detail="Crea tus propios objetivos fotográficos." Icon={UserRound} achievements={customAchievements}/>
     <AchievementGroup title="Continentes" detail="Una medalla por cada continente fotografiado." Icon={Globe2} achievements={continentAchievements}/>
-    <AchievementGroup title="Países" detail="Cada país con una foto recibe su propia medalla." Icon={MapPin} achievements={countryAchievements.length ? countryAchievements : [{title:'Tu primer país',detail:'Añade el país en la ubicación de una foto.',current:0,target:1,tint:'#e5a84e',Icon:MapPin}]}/>
+    <AchievementGroup title="Países" detail="Cada país con una foto recibe su propia medalla." Icon={MapPin} achievements={countryAchievements.length ? countryAchievements : [{title:'Tu primer país',detail:'Añade el país en la ubicación de una foto.',current:0,target:1,tint:'#e5a84e',Icon:MapPin,artwork:'country-frame.png'}]}/>
   </div>
 }
 
