@@ -1369,9 +1369,48 @@ h1,h2,h3,.wordmark,.challenge-card-caption,.section-heading h2 { font-family:var
 .app-shell[data-theme="dark"] .tutorial-card { border-color:#354252; color:#edf3fb; background:#1e2733; }
 .app-shell[data-theme="dark"] .tutorial-card h2 { color:#edf3fb; }
 .app-shell[data-theme="dark"] .tutorial-copy { color:#b3bfcc; }
-.home-add-button > span { display:block; margin-top:-2px; font-size:29px; line-height:1; font-weight:400; }
+.home-add-button { width:42px; height:42px; min-height:42px; padding:0; border:1px solid #9a9fa5!important; border-radius:50%!important; color:#626970; background:transparent!important; box-shadow:none!important; }
+.app-shell[data-theme="dark"] .home-add-button { border-color:#90a0b0!important; color:#d5e0eb; background:transparent!important; }
 .retos-header-actions .achievements-open-button { width:38px; min-width:38px; height:38px; display:grid; place-items:center; padding:0; border:1px solid #e6deca; border-radius:5px!important; }
 html,body { overflow-x:clip; overscroll-behavior-x:none; }
 .app-content,.form-screen,.challenge-detail,.memory-viewer,.viewer-edit { overscroll-behavior-x:none; }
 .form-screen,.challenge-detail,.viewer-edit { touch-action:pan-y; }
 .osm-map-canvas { touch-action:none; }
+
+/* Achievement medal placeholders and tighter card interiors. */
+.achievement-badge-art { height:108px; }
+.achievement-badge-copy { min-height:89px; }
+.achievement-badge-art > span { border:0; color:#79808a; background:transparent; }
+.achievement-badge-card.unlocked .achievement-badge-art > span { color:var(--badge-tint); }
+.achievement-badge-art > i { display:none; }
+.achievement-group-title { min-width:0; flex:1; }
+.achievement-group-count { display:flex; align-items:center; gap:4px; padding:5px 8px; border:1px solid #e2e8ee; border-radius:999px; color:#758291; background:#f7f9fb; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.achievement-group-count.completed { border-color:#cfe4d2; color:#39834b; background:#eef7ef; }
+.achievement-back-button { min-height:38px; display:inline-flex; align-items:center; gap:5px; padding:0 12px 0 8px; border:1px solid #e3e1dc; border-radius:5px!important; color:#566168; background:#fff; font-size:13px; font-weight:620; }
+.achievement-back-button > svg { width:25px; height:25px; padding:4px; border-radius:50%; color:#528cbd; background:#edf4fa; }
+
+/* Keep readable contrast throughout the dark interface, including nested labels. */
+.app-shell[data-theme="dark"] :where(h1,h2,h3,h4,p,strong,small,label,span,button,a,summary,legend,dt,dd,figcaption) { color:#eaf1f8; }
+.app-shell[data-theme="dark"] :where(.page-eyebrow,.section-heading > span,.welcome-block p,.next-challenge-title small,.recent-empty,.recent-memory > span,.challenge-category-section > h2 small,.album-grid button > .album-polaroid-date,.album-grid button > .album-polaroid-challenge,.learn-tile > small,.learn-empty-state p,.learn-resource-list > p,.learn-resource-list small,.achievement-group > header p,.achievement-badge-copy p,.map-privacy-note,.map-place-heading span,.viewer-info > p,.viewer-edit .field-label > span,.detail-hint,.detail-note) { color:#aab8c8; }
+.app-shell[data-theme="dark"] :where(.home-empty-hero,.next-challenge-card,.recent-empty-mark,.progress-card,.custom-progress-card,.challenge-search,.category-filter-button,.category-clear-button,.challenge-filters button,.album-tabs,.album-grid > button,.learn-tile,.learn-empty-state,.learn-resource-list a,.collection-row,.collection-heading,.calendar-widget,.map-summary > div,.map-place-memory,.map-unlocated > button,.map-empty-state,.photo-picker,.source-switch,.photo-edit-tools,.location-picker-section,.manual-coordinates,.collection-field,.add-menu-sheet,.category-picker,.collection-composer,.add-menu-options > button,.category-picker-options > button,.challenge-detail,.viewer-edit,.viewer-menu) { border-color:#3a4859; background-color:#202a37; }
+.app-shell[data-theme="dark"] :where(.progress-card,.custom-progress-card,.album-tabs,.add-menu-sheet,.category-picker,.collection-composer,.challenge-detail,.viewer-edit,.viewer-menu) { background-color:#1d2633; }
+.app-shell[data-theme="dark"] :where(input,textarea,select) { border-color:#405064!important; color:#edf3fa!important; background-color:#202b39!important; }
+.app-shell[data-theme="dark"] input::placeholder,.app-shell[data-theme="dark"] textarea::placeholder { color:#8593a4; }
+.app-shell[data-theme="dark"] .challenge-filters button.selected,.app-shell[data-theme="dark"] .album-tabs button.selected { color:#fff; background:#2878c2; }
+.app-shell[data-theme="dark"] .achievement-group-count.completed { color:#8ee39a; background:#213c2c; border-color:#386247; }
+.app-shell[data-theme="dark"] .achievement-back-button { border-color:#3a4859; color:#eaf1f8; background:#202a37; }
+.app-shell[data-theme="dark"] .achievement-back-button > svg { color:#89c9ff; background:#2a4057; }
+.app-shell[data-theme="dark"] .achievement-badge-art > span { color:#77818c; }
+.app-shell[data-theme="dark"] .achievement-badge-card.unlocked .achievement-badge-art > span { color:var(--badge-tint); }
+.app-shell[data-theme="dark"] .viewer-menu > button { color:#edf3fb!important; }
+.app-shell[data-theme="dark"] :where(.album-add-button,.complete-challenge-button,.surprise-button,.location-button,.upload-success-primary,.map-empty-state > button) { border-color:#358fe5!important; color:#fff!important; background:#328de8!important; }
+.app-shell[data-theme="dark"] :where(.album-calendar-button,.learn-back-button,.backup-section summary,.collection-heading button,.manual-coordinates summary,.photo-edit-tools button) { border-color:#3a4859; color:#dce7f3; background:#202a37; }
+.app-shell[data-theme="dark"] .source-switch button.selected,.app-shell[data-theme="dark"] .photo-edit-tools button.selected { border-color:#378fe4; color:#fff; background:#2878c2; }
+.app-shell[data-theme="dark"] .challenge-status.done { color:#fff; background:#308b4a; }
+.app-shell[data-theme="dark"] .achievements-open-button { border-color:#68572f; color:#f0c36d!important; background:#302a1e!important; }
+.app-shell[data-theme="dark"] .achievement-badge-art > span { border:0!important; color:#77818c; background:transparent!important; }
+.app-shell[data-theme="dark"] .achievement-badge-card.unlocked .achievement-badge-art > span { color:var(--badge-tint); }
+.app-shell[data-theme="dark"] .achievement-badge-status { color:var(--badge-tint); }
+.app-shell[data-theme="dark"] .add-menu-options > button > svg:first-child { color:#80bfff; }
+.app-shell[data-theme="dark"] .learn-back-button { color:#e4edf7; }
+.app-shell[data-theme="dark"] .viewer-photo-arrow { border-color:#506072; color:#f0f5fb; background:rgba(22,29,39,.78); }
