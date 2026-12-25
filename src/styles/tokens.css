@@ -1159,8 +1159,8 @@ h1,h2,h3,.wordmark,.challenge-card-caption,.section-heading h2 { font-family:var
 .challenge-category-section:nth-of-type(3),.challenge-category-section:nth-of-type(4) { contain-intrinsic-size:auto 1000px; }
 .challenge-category-section:nth-of-type(5),.challenge-category-section:nth-of-type(6) { contain-intrinsic-size:auto 1850px; }
 .challenge-category-section:nth-of-type(7) { contain-intrinsic-size:auto 4400px; }
-.challenge-category-section > h2 { display:flex; align-items:center; gap:12px; margin:0 0 20px; font-size:36px; line-height:1.13; font-weight:820; letter-spacing:-.03em; }
-.challenge-category-section > h2::before { width:8px; height:46px; flex:none; content:""; border-radius:999px; background:var(--category-accent,#98583e); }
+.challenge-category-section > h2 { display:flex; align-items:center; gap:10px; margin:0 0 20px; font-size:22px; line-height:1.2; font-weight:820; letter-spacing:-.03em; }
+.challenge-category-section > h2::before { width:6px; height:28px; flex:none; content:""; border-radius:999px; background:var(--category-accent,#98583e); }
 .challenge-category-section:nth-of-type(1) { --category-accent:#a35f42; }
 .challenge-category-section:nth-of-type(2) { --category-accent:#668767; }
 .challenge-category-section:nth-of-type(3) { --category-accent:#c47d54; }
@@ -1178,7 +1178,7 @@ h1,h2,h3,.wordmark,.challenge-card-caption,.section-heading h2 { font-family:var
 .home-header .wordmark { color:#98583e; }
 
 /* Final refinements: readable challenge labels and calm milestone cards. */
-.challenges-screen .challenge-card-caption { right:9px; bottom:9px; left:9px; font-size:18px; line-height:1.15; font-weight:680; letter-spacing:-.01em; -webkit-line-clamp:3; }
+.challenges-screen .challenge-card-caption { right:9px; bottom:9px; left:9px; font-size:13px; line-height:1.15; font-weight:680; letter-spacing:-.01em; -webkit-line-clamp:3; }
 .achievement-section { margin-bottom:22px; }
 .achievement-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; overflow:visible; padding:0; }
 .achievement-row > .milestone-card { position:relative; min-width:0; min-height:82px; align-items:flex-start; justify-content:center; gap:5px; padding:12px 10px 10px 42px; border:1px solid #e6e3dd; border-radius:5px!important; background:linear-gradient(145deg,#fff 0%,#faf9f6 100%); box-shadow:0 2px 7px rgba(34,37,38,.04); }
@@ -1263,7 +1263,7 @@ h1,h2,h3,.wordmark,.challenge-card-caption,.section-heading h2 { font-family:var
 .viewer-photo-button > .memory-image { transform:translate3d(var(--photo-x,0px),var(--photo-y,0px),0) scale(var(--photo-zoom,1)); transform-origin:center; transition:transform .06s linear; }
 
 /* Expanded separation requested for the challenge catalogue. */
-.challenge-groups { gap:100px; margin-top:100px; }
+.challenge-groups { gap:100px; margin-top:50px; }
 .challenge-category-section { padding-bottom:0; }
 .challenge-category-section + .challenge-category-section { margin-top:0; }
 
@@ -1296,7 +1296,7 @@ h1,h2,h3,.wordmark,.challenge-card-caption,.section-heading h2 { font-family:var
 .achievement-badge-art > i { position:absolute; bottom:8px; z-index:1; color:color-mix(in srgb,var(--badge-tint) 72%,#55616e); font-size:8px; font-style:normal; font-weight:750; letter-spacing:.12em; }
 .achievement-badge-card.locked .achievement-badge-art { filter:grayscale(1); }
 .achievement-medal-image { position:absolute; inset:0; z-index:2; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 3px 4px rgba(48,35,18,.18)); }
-.achievement-country-flag { position:absolute; top:23.5%; left:25%; z-index:1; width:50%; height:50%; display:grid; place-items:center; overflow:hidden; clip-path:circle(50%); }
+.achievement-country-flag { position:absolute; top:22%; left:22%; z-index:1; width:56%; height:56%; display:grid; place-items:center; overflow:hidden; clip-path:circle(50%); }
 .achievement-country-flag img { display:block; width:100%; height:100%; object-fit:fill; }
 .achievement-country-flag-fallback { width:100%; height:100%; display:grid; place-items:center; color:#7f6a4b; background:linear-gradient(145deg,#eee7da,#c9baa1); font-size:clamp(22px,7vw,46px); }
 .achievement-country-flag-fallback[hidden] { display:none; }

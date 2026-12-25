@@ -439,6 +439,11 @@ function continentFromMemory(memory: Memory): string | undefined {
   const country = countryFromMemory(memory)
   return country ? COUNTRY_LOOKUP.get(normalizePlace(country))?.continent : undefined
 }
+function continentForMemory(memory: Memory, boundaries: CountryBoundary[]): string | undefined {
+  const place = countryForMemory(memory, boundaries)
+  const countryContinent = place ? COUNTRY_LOOKUP.get(normalizePlace(place.country))?.continent : undefined
+  return countryContinent || continentFromMemory(memory)
+}
 
 type UnlockedAchievement = { title: string; artwork?: string; countryCode?: string }
 function unlockedAchievementSnapshot(state: StoredState, boundaries: CountryBoundary[]): Map<string, UnlockedAchievement> {
@@ -471,7 +476,7 @@ function unlockedAchievementSnapshot(state: StoredState, boundaries: CountryBoun
     add(`personalizados:${target}`, title, complete, CATEGORY_ACHIEVEMENT_ART['Nosotros'])
     nonCountryUnlocked.push(complete)
   }
-  const continents = new Set(state.memories.map(continentFromMemory).filter((value): value is string => !!value))
+  const continents = new Set(state.memories.map(memory => continentForMemory(memory, boundaries)).filter((value): value is string => !!value))
   for (const continent of ACHIEVEMENT_CONTINENTS) {
     const complete = continents.has(continent)
     add(`continente:${continent}`, continent, complete, CONTINENT_ACHIEVEMENT_ART[continent])
@@ -528,10 +533,11 @@ function AchievementGroup({ title, detail, Icon, achievements }: { title: string
 function AchievementsScreen({ state, onBack }: { state: StoredState; onBack: () => void }) {
   const [countryBoundaries, setCountryBoundaries] = useState<CountryBoundary[]>([])
   useEffect(() => {
+    if (!state.memories.some(memory => Number.isFinite(memory.latitude) && Number.isFinite(memory.longitude))) return
     let active = true
     void loadCountryBoundaries().then(boundaries => { if (active) setCountryBoundaries(boundaries) }).catch(() => undefined)
     return () => { active = false }
-  }, [])
+  }, [state.memories])
   const completionByChallenge = new globalThis.Map(state.completions.map(completion => [completion.challengeId, completion]))
   const standardChallenges = state.challenges.filter(challenge => challenge.category !== 'Retos Personalizados')
   const standardChallengeIds = new Set(standardChallenges.map(challenge => challenge.id))
@@ -548,7 +554,7 @@ function AchievementsScreen({ state, onBack }: { state: StoredState; onBack: () 
   })
   const customCount = state.challenges.filter(challenge => challenge.category === 'Retos Personalizados').length
   const customAchievements = [1, 3, 5, 10].map(target => ({ title: target === 1 ? 'Crea tu primer reto' : target === 10 ? 'Crea 10 retos personalizados' : `Crea ${target} retos personalizados`, detail: `Añade ${target === 1 ? 'un reto propio' : `${target} retos a tu categoría personalizada`}.`, current: customCount, target, tint: '#a27ade', Icon: UserRound, artwork: CATEGORY_ACHIEVEMENT_ART['Nosotros'] }))
-  const continentSet = new Set(state.memories.map(continentFromMemory).filter((value): value is string => !!value))
+  const continentSet = new Set(state.memories.map(memory => continentForMemory(memory, countryBoundaries)).filter((value): value is string => !!value))
   const continentAchievements = ACHIEVEMENT_CONTINENTS.map(continent => ({ title: continent, detail: `Sube una foto en ${continent}.`, current: continentSet.has(continent) ? 1 : 0, target: 1, tint: '#48a7a5', Icon: MapPin, artwork: CONTINENT_ACHIEVEMENT_ART[continent] }))
   const countryByKey = new globalThis.Map<string, { country: string; code?: string }>()
   for (const memory of state.memories) {
