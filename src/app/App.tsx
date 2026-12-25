@@ -484,7 +484,7 @@ function unlockedAchievementSnapshot(state: StoredState, boundaries: CountryBoun
   }
   for (const [code, country] of countries) add(`pais:${code}`, country, true, 'country-frame.png', /^[a-z]{2}$/.test(code) ? code : countryFlagCode(country))
   const allStandard = [1, 5, 10, 25, 50, 100, CHALLENGE_TOTAL].every(target => standardCompleted >= target)
-  add('general:coleccion', 'Colección completa', allStandard && nonCountryUnlocked.every(Boolean), CATEGORY_ACHIEVEMENT_ART['Viajes y lugares'])
+  add('general:coleccion', 'Colección completa', allStandard && nonCountryUnlocked.every(Boolean), 'grand-diamond.png')
   return unlocked
 }
 
@@ -559,7 +559,7 @@ function AchievementsScreen({ state, onBack }: { state: StoredState; onBack: () 
   const countryAchievements = countries.map(({ country, code }) => ({ title: country, detail: 'Primera fotografía guardada en este país.', current: 1, target: 1, tint: '#e5a84e', Icon: MapPin, artwork: 'country-frame.png', countryCode: code || countryFlagCode(country) }))
   const nonCountryAchievements = [...retosAchievements, ...categoryAchievements, ...customAchievements, ...continentAchievements]
   const allNonCountryUnlocked = nonCountryAchievements.every(achievement => achievement.current >= achievement.target)
-  const generalAchievement: AchievementData[] = [{title:'Colección completa',detail:'Consigue todos los hitos, excepto los de países.',current:allNonCountryUnlocked?1:0,target:1,tint:'#e2ad4d',Icon:Medal,artwork:CATEGORY_ACHIEVEMENT_ART['Viajes y lugares']}]
+  const generalAchievement: AchievementData[] = [{title:'Colección completa',detail:'Consigue todos los hitos, excepto los de países.',current:allNonCountryUnlocked?1:0,target:1,tint:'#e2ad4d',Icon:Medal,artwork:'grand-diamond.png'}]
   return <div className="achievements-screen"><header className="page-header achievements-page-header"><div><p className="page-eyebrow">COLECCIÓN DE LOGROS</p><h1>Hitos</h1></div><button type="button" className="achievement-back-button" onClick={onBack}><ChevronLeft size={18}/><span>Retos</span></button></header>
     <div className="achievements-intro"><span><Medal size={28}/></span><div><strong>Tus fotos cuentan historias</strong><p>Completa objetivos y descubre nuevos lugares a través de tus recuerdos.</p></div></div>
     <AchievementGroup title="Hito general" detail="El objetivo más completo de tu colección." Icon={Medal} achievements={generalAchievement}/>
