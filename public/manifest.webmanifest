@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "FRAME \u2014 Diario fotogr\u00e1fico",
-  "short_name": "FRAME",
+  "name": "ChispiLog \u2014 Diario fotogr\u00e1fico",
+  "short_name": "ChispiLog",
   "description": "Un espacio privado para conservar recuerdos en fotograf\u00edas.",
   "lang": "es",
   "start_url": "./",

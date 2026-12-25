@@ -1,7 +1,7 @@
 ﻿import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import exifr from 'exifr'
 import {
-  Bell, CalendarDays, Camera, Check, ChevronRight, Circle, Compass, Download, Upload, Share2,
+  Bell, CalendarDays, Camera, Check, ChevronRight, Circle, Compass, Download, Upload, Share2, GraduationCap,
   Home, Images, Map, MapPin, Search, X, Target, BookOpen, Pencil, MoreHorizontal, Heart, Shuffle,
 } from 'lucide-react'
 import { CHALLENGE_CATALOG, CHALLENGE_TOTAL, REFERENCE_PHOTOS } from '../data/challenges'
@@ -9,7 +9,7 @@ import { downloadBackup, exportBackup, importBackup } from '../features/local-da
 import { completeChallengeWithPhoto, getAll, getAsset, getExamplePhoto, initializeLocalData, saveMemoryWithPhoto, updateMemory, removeMemoryFromChallenge, createCollection, replaceMemoryPhoto, setMemoryCollections, seedDemoData, removeDemoData } from '../features/local-data/database'
 import type { Challenge, ChallengeCompletion, Collection, CollectionMemory, Memory } from '../features/local-data/model'
 
-type Screen = 'home' | 'challenges' | 'add' | 'album' | 'map'
+type Screen = 'home' | 'challenges' | 'add' | 'album' | 'map' | 'learn'
 type StoredState = { challenges: Challenge[]; memories: Memory[]; completions: ChallengeCompletion[]; collections: Collection[]; collectionMemories: CollectionMemory[] }
 
 function ChallengePhoto({ challenge, className = '' }: { challenge: Challenge; className?: string }) {
@@ -127,7 +127,7 @@ function HomeScreen({ state, onChallenges, onOpenChallenge, onOpenMemory, onAlbu
   return (
     <div className="home-screen">
       <header className="home-header">
-        <a className="wordmark" href="#inicio" aria-label="FRAME, inicio">FRAME<span>.</span></a>
+        <a className="wordmark" href="#inicio" aria-label="ChispiLog, inicio">ChispiLog</a>
         <div className="header-actions">
           <span className="icon-button" aria-hidden="true"><Bell size={20} strokeWidth={1.8} /></span>
           <button className="home-add-button" type="button" onClick={onAdd}><Camera size={18} /><span>Añadir</span></button>
@@ -233,6 +233,10 @@ function ChallengesScreen({ state, onOpenChallenge }: { state: StoredState; onOp
       <p className="catalog-note">Los 19 retos restantes se añadirán cuando estén definidos.</p>
     </div>
   )
+}
+
+function LearnScreen() {
+  return <div className="learn-screen"><header className="page-header"><div><h1>Aprende</h1></div></header><div className="learn-grid" aria-label="Cuatro espacios de aprendizaje">{[1,2,3,4].map(number=><article className="learn-tile" key={number} aria-label={`Espacio ${number}, por definir`}><span>{String(number).padStart(2,'0')}</span><div aria-hidden="true"><GraduationCap size={24}/></div></article>)}</div></div>
 }
 
 function CategoryPicker({ categories, selected, onSelect, onClose }: { categories: string[]; selected: string; onSelect: (category: string) => void; onClose: () => void }) {
@@ -470,8 +474,8 @@ function MemoryViewer({ memory, memories, collections, selectedCollectionIds, ch
     catch { setCheckedCollectionIds(selectedCollectionIds); setActionError('No se pudieron guardar las colecciones de este recuerdo.') }
   }
   const index=memories.findIndex(m=>m.id===memory.id)
-  const share=async()=>{try{if(!navigator.share){setActionError('Este navegador no ofrece la opción de compartir.');return}const asset=await getAsset(memory.id);if(asset&&navigator.canShare?.({files:[new File([asset.original],`${memory.title||'FRAME'}.jpg`,{type:asset.mimeType})]})){await navigator.share({files:[new File([asset.original],`${memory.title||'FRAME'}.jpg`,{type:asset.mimeType})],title:memory.title||'Recuerdo FRAME'});return}await navigator.share({title:memory.title||'Recuerdo FRAME',text:memory.description||memory.locationName||'Un recuerdo de FRAME'})}catch(reason){if(!(reason instanceof Error&&reason.name==='AbortError'))setActionError('No se pudo compartir este recuerdo desde el navegador.')}}
-  return <div className="viewer-backdrop" onClick={onClose}><section className="memory-viewer" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><PhotoMemory memory={memory} label={memory.title||'Recuerdo'}/><button className="viewer-close" onClick={onClose} aria-label="Cerrar"><X/></button><div className="viewer-actions"><button onClick={()=>{setActionError('');void share()}} aria-label="Compartir"><Share2 size={20}/></button><button onClick={()=>onChange({...memory,favorite:!memory.favorite})} aria-label={memory.favorite?'Quitar de favoritas':'Marcar favorita'}><Heart size={20} fill={memory.favorite?'currentColor':'none'}/></button><div className="viewer-menu-wrap"><button className="viewer-menu-trigger" aria-label="Más opciones" aria-expanded={menuOpen} onClick={()=>setMenuOpen(open=>!open)}><MoreHorizontal size={22}/></button>{menuOpen&&<div className="viewer-menu" role="menu"><button role="menuitem" onClick={()=>{setEditing(true);setMenuOpen(false)}}>Editar detalles</button><button role="menuitem" disabled={replaceBusy} onClick={()=>{setMenuOpen(false);replaceInput.current?.click()}}>{replaceBusy?'Guardando foto…':'Sustituir fotografía'}</button>{challenge&&<button role="menuitem" onClick={()=>{setMenuOpen(false);onUnlink()}}>Desvincular del reto</button>}</div>}</div><input ref={replaceInput} className="visually-hidden" type="file" accept="image/*" onChange={async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;setReplaceBusy(true);setActionError('');try{await onReplace(memory.id,file)}catch{setActionError('No se pudo sustituir la foto. Comprueba que sea una imagen y haya espacio disponible.')}finally{setReplaceBusy(false)}}}/></div>
+  const share=async()=>{try{if(!navigator.share){setActionError('Este navegador no ofrece la opción de compartir.');return}const asset=await getAsset(memory.id);if(asset&&navigator.canShare?.({files:[new File([asset.original],`${memory.title||'ChispiLog'}.jpg`,{type:asset.mimeType})]})){await navigator.share({files:[new File([asset.original],`${memory.title||'ChispiLog'}.jpg`,{type:asset.mimeType})],title:memory.title||'Recuerdo ChispiLog'});return}await navigator.share({title:memory.title||'Recuerdo ChispiLog',text:memory.description||memory.locationName||'Un recuerdo de ChispiLog'})}catch(reason){if(!(reason instanceof Error&&reason.name==='AbortError'))setActionError('No se pudo compartir este recuerdo desde el navegador.')}}
+  return <div className="viewer-backdrop" onClick={onClose}><section className="memory-viewer" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><button type="button" className="viewer-photo-button" aria-label="Cerrar foto" onClick={onClose}><PhotoMemory memory={memory} label={memory.title||'Recuerdo'}/></button><button className="viewer-close" onClick={onClose} aria-label="Cerrar"><X/></button><div className="viewer-actions"><button onClick={()=>{setActionError('');void share()}} aria-label="Compartir"><Share2 size={20}/></button><button onClick={()=>onChange({...memory,favorite:!memory.favorite})} aria-label={memory.favorite?'Quitar de favoritas':'Marcar favorita'}><Heart size={20} fill={memory.favorite?'currentColor':'none'}/></button><div className="viewer-menu-wrap"><button className="viewer-menu-trigger" aria-label="Más opciones" aria-expanded={menuOpen} onClick={()=>setMenuOpen(open=>!open)}><MoreHorizontal size={22}/></button>{menuOpen&&<div className="viewer-menu" role="menu"><button role="menuitem" onClick={()=>{setEditing(true);setMenuOpen(false)}}>Editar detalles</button><button role="menuitem" disabled={replaceBusy} onClick={()=>{setMenuOpen(false);replaceInput.current?.click()}}>{replaceBusy?'Guardando foto…':'Sustituir fotografía'}</button>{challenge&&<button role="menuitem" onClick={()=>{setMenuOpen(false);onUnlink()}}>Desvincular del reto</button>}</div>}</div><input ref={replaceInput} className="visually-hidden" type="file" accept="image/*" onChange={async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;setReplaceBusy(true);setActionError('');try{await onReplace(memory.id,file)}catch{setActionError('No se pudo sustituir la foto. Comprueba que sea una imagen y haya espacio disponible.')}finally{setReplaceBusy(false)}}}/></div>
     {actionError&&<p className="viewer-action-error" role="alert">{actionError}</p>}
     {editing?<div className="viewer-edit"><label className="field-label">Fecha<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label className="field-label">Título<input value={title} onChange={e=>setTitle(e.target.value)}/></label><label className="field-label">Descripción<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)}/></label><label className="field-label">Ubicación<input value={location} onChange={e=>setLocation(e.target.value)}/></label>{collections.length>0&&<fieldset className="collection-field"><legend>Colecciones</legend>{collections.map(c=><label key={c.id}><input type="checkbox" checked={checkedCollectionIds.includes(c.id)} onChange={e=>void updateCollections(c.id,e.target.checked)}/>{c.name}</label>)}</fieldset>}<button className="complete-challenge-button" onClick={()=>{onChange({...memory,title,description,locationName:location||null,capturedAt:date?new Date(`${date}T12:00:00`).toISOString():null});setEditing(false)}}>Guardar cambios</button></div>:<div className="viewer-info"><h2>{memory.title||'Recuerdo'}</h2><p>{new Date(memory.capturedAt||memory.createdAt).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}</p>{memory.locationName&&<p><MapPin size={16}/> {memory.locationName}</p>}{memory.description&&<p>{memory.description}</p>}{challenge&&<p className="viewer-challenge">Reto {String(challenge.number).padStart(2,'0')} · {challenge.title}</p>}</div>}
     <div className="viewer-nav"><button disabled={index>=memories.length-1} onClick={()=>onChange(memories[index+1])}>Anterior</button><button disabled={index<=0} onClick={()=>onChange(memories[index-1])}>Siguiente</button></div></section></div>
@@ -509,7 +513,7 @@ function fitMapToPlaces(places: MapPlaceGroup[], width: number, height: number):
   return { latitude: places[0].latitude, longitude: places[0].longitude, zoom: 2 }
 }
 
-function OpenStreetMapView({ places, selectedKey, onSelect, onMapPick, initialCoords, onOpenMemory }: { places: MapPlaceGroup[]; selectedKey?: string; onSelect: (key: string) => void; onMapPick?: (point: { latitude: number; longitude: number }) => void; initialCoords?: { latitude: number; longitude: number }; onOpenMemory?: (memory: Memory) => void }) {
+function OpenStreetMapView({ places, selectedKey, onSelect, onMapPick, onMapBackgroundClick, initialCoords, onOpenMemory }: { places: MapPlaceGroup[]; selectedKey?: string; onSelect: (key: string) => void; onMapPick?: (point: { latitude: number; longitude: number }) => void; onMapBackgroundClick?: () => void; initialCoords?: { latitude: number; longitude: number }; onOpenMemory?: (memory: Memory) => void }) {
   const mapRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ x: number; y: number; worldX: number; worldY: number; moved: boolean } | null>(null)
   const skipClickRef = useRef(false)
@@ -571,7 +575,8 @@ function OpenStreetMapView({ places, selectedKey, onSelect, onMapPick, initialCo
   }
   const zoomBy = (amount: number) => setView((current) => ({ ...current, zoom: Math.max(2, Math.min(17, current.zoom + amount)) }))
   const pickFromMap = (event: import('react').MouseEvent<HTMLDivElement>) => {
-    if (!onMapPick || skipClickRef.current || (event.target instanceof Element && event.target.closest('button, a'))) { skipClickRef.current = false; return }
+    if (skipClickRef.current || (event.target instanceof Element && event.target.closest('button, a'))) { skipClickRef.current = false; return }
+    if (!onMapPick) { onMapBackgroundClick?.(); return }
     const rect = event.currentTarget.getBoundingClientRect()
     const point = worldToCoordinate(center.x + event.clientX - rect.left - size.width / 2, center.y + event.clientY - rect.top - size.height / 2, view.zoom)
     onMapPick(point)
@@ -625,7 +630,7 @@ function MapScreen({ memories, onOpen, onAdd }: { memories: Memory[]; onOpen: (m
   return <div className="map-screen"><header className="page-header"><div><p className="page-eyebrow">LUGARES QUE GUARDAMOS</p><h1>Mapa</h1></div><span className="catalog-total">{visibleLocated.length} <small>recuerdos ubicados</small></span></header>
     <label className="year-select"><span>Año</span><select value={year} onChange={(event) => { setYear(event.target.value); setSelectedKey('') }}><option>Todos</option>{years.map((value) => <option key={value}>{value}</option>)}</select><ChevronRight size={17}/></label>
     <div className="map-summary"><div><strong>{places.length}</strong><span>lugares</span></div><div><strong>{cities.size}</strong><span>ciudades indicadas</span></div><div><strong>{countries.size}</strong><span>países</span></div></div>
-    <OpenStreetMapView places={places} selectedKey={selectedKey} onSelect={(key)=>setSelectedKey(current=>current===key?'':key)} onOpenMemory={onOpen}/>
+    <OpenStreetMapView places={places} selectedKey={selectedKey} onSelect={(key)=>setSelectedKey(current=>current===key?'':key)} onMapBackgroundClick={()=>setSelectedKey('')} onOpenMemory={onOpen}/>
     <p className="map-privacy-note">El mapa carga desde OpenStreetMap con conexión a internet. Al verlo, el servicio recibe la zona que estás consultando.</p>
     {selectedPlace ? <div className="map-place-details"><div className="map-place-heading"><div><h2>{selectedPlace.label}</h2><span>{selectedPlace.memories.length} {selectedPlace.memories.length === 1 ? 'recuerdo' : 'recuerdos'} en este lugar</span></div><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Avisar de un error</a></div>
       <div className="map-place-memories">{selectedPlace.memories.map((memory) => <button type="button" className="map-place-memory" key={memory.id} onClick={() => onOpen(memory)}><PhotoMemory memory={memory} label={memory.title || 'Recuerdo'}/><span><strong>{memory.title || 'Recuerdo'}</strong><small>{new Date(memory.capturedAt || memory.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}</small></span><ChevronRight size={17}/></button>)}</div>
@@ -692,7 +697,7 @@ function App() {
     const [challenges, memories, completions, collections, collectionMemories] = await Promise.all([getAll('challenges'), getAll('memories'), getAll('completions'), getAll('collections'), getAll('collectionMemories')])
     setState({ challenges, memories: memories.sort((a,b) => (b.capturedAt || b.createdAt).localeCompare(a.capturedAt || a.createdAt)), completions, collections, collectionMemories })
   }
-  useEffect(() => { let active = true; void initializeLocalData().then(async () => { const [challenges,memories,completions,collections,collectionMemories]=await Promise.all([getAll('challenges'),getAll('memories'),getAll('completions'),getAll('collections'),getAll('collectionMemories')]);if(active){setState({challenges,memories:memories.sort((a,b)=>(b.capturedAt||b.createdAt).localeCompare(a.capturedAt||a.createdAt)),completions,collections,collectionMemories});setStartupState('ready')} }).catch((error:unknown)=>{console.error('No se pudo leer el catálogo local de FRAME.',error);if(active){setStartupError(error instanceof Error?error.message:'No se pudieron abrir los recuerdos guardados.');setStartupState('error')}});return()=>{active=false}},[])
+  useEffect(() => { let active = true; void initializeLocalData().then(async () => { const [challenges,memories,completions,collections,collectionMemories]=await Promise.all([getAll('challenges'),getAll('memories'),getAll('completions'),getAll('collections'),getAll('collectionMemories')]);if(active){setState({challenges,memories:memories.sort((a,b)=>(b.capturedAt||b.createdAt).localeCompare(a.capturedAt||a.createdAt)),completions,collections,collectionMemories});setStartupState('ready')} }).catch((error:unknown)=>{console.error('No se pudo leer el catálogo local de ChispiLog.',error);if(active){setStartupError(error instanceof Error?error.message:'No se pudieron abrir los recuerdos guardados.');setStartupState('error')}});return()=>{active=false}},[])
   const handleComplete = async (challenge: Challenge, file: File, point: { latitude: number; longitude: number }) => { const photo=await transformPhoto(file,0,false);const memory=await completeChallengeWithPhoto(challenge,file,photo,point);await refresh();setSelectedChallenge(null);setSavedConfirmation(memory) }
   const handleReplace = async (memoryId: string, file: File, point?: { latitude: number; longitude: number }) => { const photo=await transformPhoto(file,0,false);await replaceMemoryPhoto(memoryId,file,photo);let updatedMemory=(await getAll('memories')).find(memory=>memory.id===memoryId);if(updatedMemory&&point){updatedMemory={...updatedMemory,latitude:point.latitude,longitude:point.longitude};await updateMemory(updatedMemory)}await refresh();if(updatedMemory&&viewingMemory?.id===memoryId)setViewingMemory(updatedMemory);if(selectedChallenge)setSelectedChallenge(null) }
   const selectedCompletion = selectedChallenge ? state.completions.find(item=>item.challengeId===selectedChallenge.id) : undefined
@@ -731,18 +736,20 @@ function App() {
     catch (error) { setDemoError(error instanceof Error ? error.message : 'No se pudieron actualizar los datos de ejemplo.') }
     finally { setDemoBusy(false) }
   }
-  if (startupState !== 'ready') return <main className="app-startup" aria-live="polite"><div className="startup-brand">FRAME<span>.</span></div>{startupState === 'loading' ? <><div className="startup-spinner"/><p>Abriendo tus recuerdos…</p></> : <><div className="startup-error-icon"><Images size={22}/></div><h1>No se pudo abrir FRAME</h1><p>{startupError}</p><button type="button" onClick={() => window.location.reload()}>Volver a intentar</button></>}</main>
+  if (startupState !== 'ready') return <main className="app-startup" aria-live="polite"><div className="startup-brand">ChispiLog</div>{startupState === 'loading' ? <><div className="startup-spinner"/><p>Abriendo tus recuerdos…</p></> : <><div className="startup-error-icon"><Images size={22}/></div><h1>No se pudo abrir ChispiLog</h1><p>{startupError}</p><button type="button" onClick={() => window.location.reload()}>Volver a intentar</button></>}</main>
   return <div className="app-shell"><main className="app-content">
     {screen==='home'&&<HomeScreen state={state} onChallenges={()=>nav('challenges')} onOpenChallenge={openChallengeOrPhoto} onOpenMemory={setViewingMemory} onAlbum={()=>nav('album')} onAdd={openAddMenu}/>}
     {screen==='challenges'&&<ChallengesScreen state={state} onOpenChallenge={openChallengeOrPhoto}/>}
     {screen==='add'&&<AddMemoryScreen key={addFormKey} state={state} onSaved={memory=>void confirmAddMemory(memory)}/>}
     {screen==='album'&&<AlbumScreen state={state} onOpen={setViewingMemory} onCreateCollection={()=>setCollectionComposerOpen(true)} onBackupRefresh={refresh} onAdd={openAddMenu} focusCollections={focusCollections} onCollectionFocusHandled={()=>setFocusCollections(false)}/>}
     {screen==='map'&&<MapScreen memories={state.memories} onOpen={setViewingMemory} onAdd={()=>nav('add')}/>}
+    {screen==='learn'&&<LearnScreen/>}
   </main><nav className="bottom-navigation" aria-label="Navegación principal">
     <button type="button" className={screen==='home'?'active':''} onClick={()=>nav('home')}><Home size={21} fill={screen==='home'?'currentColor':'none'}/><span>Inicio</span></button>
     <button type="button" className={screen==='challenges'?'active':''} onClick={()=>nav('challenges')}><Compass size={21}/><span>Retos</span></button>
     <button type="button" className={screen==='map'?'active':''} onClick={()=>nav('map')}><Map size={21}/><span>Mapa</span></button>
     <button type="button" className={screen==='album'?'active':''} onClick={()=>nav('album')}><Images size={21}/><span>Álbum</span></button>
+    <button type="button" className={screen==='learn'?'active':''} onClick={()=>nav('learn')}><GraduationCap size={21}/><span>Aprende</span></button>
   </nav>
   {selectedChallenge&&<ChallengeDetail challenge={selectedChallenge} completed={!!selectedCompletion} memory={selectedMemory} onComplete={handleComplete} onReplace={handleReplace} onClose={()=>setSelectedChallenge(null)}/>}
   {savedConfirmation&&<UploadSuccess memory={savedConfirmation} onView={viewSavedMemory} onContinue={continueAdding}/>}
