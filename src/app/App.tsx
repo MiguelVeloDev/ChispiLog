@@ -1,0 +1,714 @@
+﻿import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  Bell, CalendarDays, Camera, Check, ChevronRight, Circle, Compass, Download, Upload, Share2,
+  Home, Images, Map, MapPin, Search, X, Target, BookOpen, Pencil, MoreHorizontal, Heart, Shuffle,
+} from 'lucide-react'
+import { CHALLENGE_CATALOG, CHALLENGE_TOTAL, REFERENCE_PHOTOS } from '../data/challenges'
+import { downloadBackup, exportBackup, importBackup } from '../features/local-data/backup'
+import { completeChallengeWithPhoto, getAll, getAsset, getExamplePhoto, initializeLocalData, saveMemoryWithPhoto, updateMemory, removeMemoryFromChallenge, createCollection, replaceMemoryPhoto, setMemoryCollections, seedDemoData, removeDemoData } from '../features/local-data/database'
+import type { Challenge, ChallengeCompletion, Collection, CollectionMemory, Memory } from '../features/local-data/model'
+
+type Screen = 'home' | 'challenges' | 'add' | 'album' | 'map'
+type StoredState = { challenges: Challenge[]; memories: Memory[]; completions: ChallengeCompletion[]; collections: Collection[]; collectionMemories: CollectionMemory[] }
+
+function ChallengePhoto({ challenge, className = '' }: { challenge: Challenge; className?: string }) {
+  const photo = challenge.referenceImage ? REFERENCE_PHOTOS[challenge.referenceImage] : undefined
+  if (!photo) return <div className={`challenge-photo challenge-photo-empty ${className}`} aria-hidden="true"><Camera size={20} /></div>
+  return (
+    <div className={`challenge-photo ${className}`} aria-hidden="true">
+      <img src={photo} alt="" loading="lazy" decoding="async" />
+    </div>
+  )
+}
+
+function HomeSamplePhoto() {
+  return <div className="home-sample-photo" aria-hidden="true"><img src={REFERENCE_PHOTOS.sunset} alt="" decoding="async" /></div>
+}
+
+function PhotoMemory({ memory, label }: { memory: Memory; label: string }) {
+  const [url, setUrl] = useState<string>()
+  useEffect(() => {
+    let active = true
+    let objectUrl: string | undefined
+    void getAsset(memory.id).then((asset) => {
+      if (active && asset) { objectUrl = URL.createObjectURL(asset.preview ?? asset.original); setUrl(objectUrl) }
+    }).catch(() => undefined)
+    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
+  }, [memory.id, memory.photoUpdatedAt])
+  return url ? <img className="memory-image" src={url} alt={label} loading="lazy" decoding="async" /> : <div className="memory-image memory-image-missing"><Camera size={25} /><span>{label}</span></div>
+}
+
+function ChallengeCard({ challenge, completed, memory, onOpen }: { challenge: Challenge; completed: boolean; memory?: Memory; onOpen: (challenge: Challenge) => void }) {
+  return (
+    <article className={`challenge-card ${completed ? 'is-completed' : ''}`}>
+      <button className="challenge-card-main" onClick={() => onOpen(challenge)} type="button" aria-label={`Abrir reto ${challenge.number}: ${challenge.title}`}>
+        <div className="challenge-card-photo">
+          {completed && memory ? <PhotoMemory memory={memory} label={challenge.title} /> : <ChallengePhoto challenge={challenge} />}
+        </div>
+        <div className="challenge-card-caption"><span>{String(challenge.number).padStart(2, '0')}.</span> {challenge.title}</div>
+      </button>
+      <button className={`challenge-status ${completed ? 'done' : ''}`} onClick={() => onOpen(challenge)} type="button" aria-label={`${completed ? 'Reto completado' : 'Reto pendiente'}; abrir ${challenge.title}`} title={completed ? 'Ver reto completado' : 'Ver reto pendiente'}>
+        {completed ? <Check size={16} strokeWidth={2.8} /> : <Circle size={20} strokeWidth={1.6} />}
+      </button>
+    </article>
+  )
+}
+
+function ChallengeDetail({ challenge, completed, memory, onComplete, onReplace, onClose }: { challenge: Challenge; completed: boolean; memory?: Memory; onComplete: (challenge: Challenge, file: File) => Promise<void>; onReplace: (memoryId: string, file: File) => Promise<void>; onClose: () => void }) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [onClose])
+
+  return (
+    <div className="dialog-backdrop" role="presentation" onClick={onClose}>
+      <section className="challenge-detail" role="dialog" aria-modal="true" aria-labelledby="challenge-detail-title" onClick={(event) => event.stopPropagation()}>
+        <button className="detail-close" type="button" aria-label="Cerrar detalle" onClick={onClose}><X size={19} /></button>
+        {completed && memory ? <PhotoMemory memory={memory} label={challenge.title} /> : <ChallengePhoto challenge={challenge} className="detail-photo" />}
+        <div className="detail-body">
+          <div className="detail-kicker">RETO {String(challenge.number).padStart(2, '0')} / {CHALLENGE_TOTAL} <span className={completed ? 'detail-done' : ''}>{completed ? 'Completado' : 'Pendiente'}</span></div>
+          <h2 id="challenge-detail-title">{challenge.title}</h2>
+          <p className="detail-category">{challenge.category}</p>
+      <div className="detail-meta">
+            <div><CalendarDays size={16} /><span>Fecha <strong>{completed && memory ? new Date(memory.capturedAt || memory.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Pendiente'}</strong></span></div>
+            <div><MapPin size={16} /><span>Ubicación <strong>{memory?.locationName || (memory?.latitude != null && memory.longitude != null ? 'Coordenadas guardadas' : 'Opcional')}</strong></span></div>
+          </div>
+          <p className="detail-note">{challenge.description || 'Aquí podrás guardar la fecha, la ubicación y una nota cuando completes este reto.'}</p>
+          {(!completed || memory) && <>
+            <p className="detail-hint">{completed ? 'Puedes sustituir la fotografía de este recuerdo.' : 'Elige una foto para guardar este recuerdo y completar el reto.'}</p>
+            <input ref={inputRef} className="visually-hidden" type="file" accept="image/*" onChange={async (event) => {
+              const file = event.currentTarget.files?.[0]
+              event.currentTarget.value = ''
+              if (!file) return
+              setBusy(true); setError('')
+              try { if (completed && memory) await onReplace(memory.id, file); else await onComplete(challenge, file) } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo guardar la foto.') } finally { setBusy(false) }
+            }} />
+            <button type="button" className="complete-challenge-button" disabled={busy} onClick={() => inputRef.current?.click()}><Camera size={19} />{busy ? 'Guardando…' : completed ? 'Sustituir fotografía' : 'Añadir foto y completar'}</button>
+            {error && <p className="detail-error" role="alert">{error}</p>}
+            <p className="detail-hint">La foto se guarda en este dispositivo.</p>
+          </>}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function HomeScreen({ state, onChallenges, onOpenChallenge, onOpenMemory, onAlbum, onAdd }: { state: StoredState; onChallenges: () => void; onOpenChallenge: (challenge: Challenge) => void; onOpenMemory: (memory: Memory) => void; onAlbum: () => void; onAdd: () => void }) {
+  const completedIds = new Set(state.completions.map((item) => item.challengeId))
+  const latestCompletedRecord = [...state.completions]
+    .sort((a, b) => b.completedAt.localeCompare(a.completedAt))
+    .map((completion) => ({
+      completion,
+      memory: state.memories.find((item) => item.id === completion.memoryId),
+      challenge: state.challenges.find((item) => item.id === completion.challengeId),
+    }))
+    .find((record) => record.memory && record.challenge)
+  const latestMemory = latestCompletedRecord?.memory
+  const latestChallenge = latestCompletedRecord?.challenge
+  const recentMemories = [...state.memories].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6)
+  const nextChallenge = state.challenges.find((item) => !completedIds.has(item.id))
+  const progress = Math.round((state.completions.length / CHALLENGE_TOTAL) * 100)
+
+  return (
+    <div className="home-screen">
+      <header className="home-header">
+        <a className="wordmark" href="#inicio" aria-label="FRAME, inicio">FRAME<span>.</span></a>
+        <div className="header-actions">
+          <span className="icon-button" aria-hidden="true"><Bell size={20} strokeWidth={1.8} /></span>
+          <button className="home-add-button" type="button" onClick={onAdd}><Camera size={18} /><span>Añadir</span></button>
+        </div>
+      </header>
+
+      <section className="welcome-block">
+        <p>Hola,</p>
+        <h1>Explora, captura<br className="mobile-break" /> y colecciona.</h1>
+      </section>
+
+      {latestMemory ? (
+        <button type="button" className="last-memory-card" onClick={() => onOpenMemory(latestMemory)}>
+          <PhotoMemory memory={latestMemory} label={latestMemory.title || latestChallenge?.title || 'Recuerdo'} />
+          <span className="memory-gradient" />
+          <span className="memory-label"><small>ÚLTIMO RECUERDO</small><strong>{latestMemory.title || latestChallenge?.title || 'Un momento para recordar'}</strong><span>{latestMemory.locationName || (latestChallenge ? 'Reto completado' : 'Ver recuerdo')} <ChevronRight size={17} /></span></span>
+        </button>
+      ) : (
+        <button type="button" className="last-memory-card home-sample-card" onClick={onChallenges} aria-label="Ver el reto de ejemplo, Un atardecer">
+          <HomeSamplePhoto />
+          <span className="memory-gradient" />
+          <span className="memory-label"><small>RETO DE EJEMPLO</small><strong>Un atardecer</strong><span>Completa tu primer reto <ChevronRight size={17} /></span></span>
+        </button>
+      )}
+
+      <section className="progress-card" aria-label={`${state.completions.length} de ${CHALLENGE_TOTAL} retos completados`}>
+        <div className="progress-ring" style={{ '--progress': `${progress}%` } as CSSProperties}><span>{state.completions.length}</span></div>
+        <div className="progress-copy"><strong>{state.completions.length} / {CHALLENGE_TOTAL}</strong><span>Retos completados</span><div className="progress-track"><i style={{ width: `${progress}%` }} /></div></div>
+        <span className="progress-percent">{progress} %</span>
+      </section>
+
+      <section className="next-section">
+        <div className="section-heading"><h2>Próximo reto</h2><span>{nextChallenge ? `N.º ${String(nextChallenge.number).padStart(2, '0')}` : 'Completados'}</span></div>
+        {nextChallenge ? (
+            <button type="button" className="next-challenge-card" onClick={() => onOpenChallenge(nextChallenge)}>
+            <ChallengePhoto challenge={nextChallenge} className="next-challenge-photo" />
+            <span className="next-challenge-title"><small>{String(nextChallenge.number).padStart(2, '0')} · {nextChallenge.category}</small><strong>{nextChallenge.title}</strong></span>
+            <ChevronRight size={19} />
+          </button>
+        ) : <p className="section-empty">Todos los retos disponibles están completados.</p>}
+      </section>
+
+      <section className="recent-section">
+        <div className="section-heading"><h2>Recuerdos recientes</h2><button type="button" onClick={onAlbum}>Ver álbum <ChevronRight size={15} /></button></div>
+        {recentMemories.length ? <div className="recent-memory-strip">{recentMemories.map((memory) => <button type="button" className="recent-memory" key={memory.id} onClick={() => onOpenMemory(memory)}><PhotoMemory memory={memory} label={memory.title || 'Recuerdo'} /><span>{memory.title || 'Recuerdo'}</span></button>)}</div> : <div className="recent-empty"><span className="recent-empty-mark"><Images size={17} /></span><span>Tus recuerdos guardados aparecerán aquí.</span></div>}
+      </section>
+
+    </div>
+  )
+}
+
+function ChallengesScreen({ state, onOpenChallenge }: { state: StoredState; onOpenChallenge: (challenge: Challenge) => void }) {
+  const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all')
+  const [query, setQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [category, setCategory] = useState('Todas')
+  const [categoryOpen, setCategoryOpen] = useState(false)
+  const completedIds = useMemo(() => new Set(state.completions.map((item) => item.challengeId)), [state.completions])
+  const categories = useMemo(() => ['Todas', ...new Set(state.challenges.map((challenge) => challenge.category).filter(Boolean).sort((a, b) => a.localeCompare(b, 'es')))], [state.challenges])
+  const completedCount = state.completions.length
+  const counts = { all: CHALLENGE_TOTAL, pending: Math.max(0, CHALLENGE_TOTAL - completedCount), completed: completedCount }
+  const pendingChallenges = state.challenges.filter((challenge) => !completedIds.has(challenge.id))
+  const suggestRandomChallenge = () => {
+    if (pendingChallenges.length) onOpenChallenge(pendingChallenges[Math.floor(Math.random() * pendingChallenges.length)])
+  }
+  const shown = state.challenges.filter((challenge) => {
+    const complete = completedIds.has(challenge.id)
+    const matchesStatus = filter === 'all' || (filter === 'completed' ? complete : !complete)
+    const searchText = `${challenge.title} ${challenge.category}`.toLocaleLowerCase('es')
+    const matchesQuery = searchText.includes(query.toLocaleLowerCase('es'))
+    const matchesCategory = category === 'Todas' || challenge.category === category
+    return matchesStatus && matchesQuery && matchesCategory
+  })
+
+  return (
+    <div className="challenges-screen">
+      <header className="retos-header"><h1>Retos</h1><div className="retos-header-actions">{pendingChallenges.length > 0 && <button className="surprise-button" type="button" aria-label="Sugerir un reto pendiente" title="Reto sorpresa" onClick={suggestRandomChallenge}><Shuffle size={18}/></button>}<button type="button" aria-label={searchOpen ? 'Cerrar búsqueda' : 'Buscar reto'} onClick={() => { setSearchOpen(open => !open); if (searchOpen) setQuery('') }}><Search size={23} strokeWidth={1.8}/></button></div></header>
+      {searchOpen&&<label className="challenge-search"><Search size={19} strokeWidth={1.8} /><input autoFocus type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar reto" aria-label="Buscar reto por nombre" />{query && <button type="button" aria-label="Borrar búsqueda" onClick={() => setQuery('')}><X size={15} /></button>}</label>}
+      <div className="challenge-filters" role="tablist" aria-label="Filtrar retos">
+        <button type="button" role="tab" aria-selected={filter === 'all'} className={filter === 'all' ? 'selected' : ''} onClick={() => setFilter('all')}>Todos <span>{counts.all}</span></button>
+        <button type="button" role="tab" aria-selected={filter === 'pending'} className={filter === 'pending' ? 'selected' : ''} onClick={() => setFilter('pending')}>Pendientes <span>{counts.pending}</span></button>
+        <button type="button" role="tab" aria-selected={filter === 'completed'} className={filter === 'completed' ? 'selected' : ''} onClick={() => setFilter('completed')}>Completados <span>{counts.completed}</span></button>
+      </div>
+      <div className="category-filter-row"><button type="button" className="category-filter-button" aria-expanded={categoryOpen} onClick={() => setCategoryOpen(true)}><span>{category === 'Todas' ? 'Filtrar por categoría' : category}</span><ChevronRight size={16}/></button>{category !== 'Todas' && <button type="button" className="category-clear-button" onClick={() => setCategory('Todas')}>Quitar filtro</button>}</div>
+      {categoryOpen && <CategoryPicker categories={categories} selected={category} onSelect={(value) => { setCategory(value); setCategoryOpen(false) }} onClose={() => setCategoryOpen(false)}/>}
+      {shown.length ? <div className="challenge-grid">{shown.map((challenge) => {
+        const completion = state.completions.find((item) => item.challengeId === challenge.id)
+        const memory = completion ? state.memories.find((item) => item.id === completion.memoryId) : undefined
+        return <ChallengeCard key={challenge.id} challenge={challenge} completed={!!completion} memory={memory} onOpen={onOpenChallenge} />
+      })}</div> : <div className="no-results"><Search size={24} /><strong>No encontramos retos</strong><span>Prueba otro nombre o categoría.</span></div>}
+      <section className="achievement-section" aria-label="Hitos de retos">
+        <div className="section-heading"><h2>Hitos</h2><span>{[1, 10, 25, 50].filter((target) => completedCount >= target).length} de 4 desbloqueados</span></div>
+        <div className="achievement-row">{[
+          { target: 1, title: 'Primer recuerdo' },
+          { target: 10, title: 'Diez momentos' },
+          { target: 25, title: 'A mitad de camino' },
+          { target: 50, title: 'Los 50 retos' },
+        ].map((milestone) => {
+          const unlocked = completedCount >= milestone.target
+          return <div className={`milestone-card ${unlocked ? 'unlocked' : 'locked'}`} key={milestone.target} aria-label={`${milestone.title}: ${unlocked ? 'desbloqueado' : `al completar ${milestone.target} retos`}`}><span>{unlocked ? <Check size={17} strokeWidth={2.6} /> : <Circle size={17} strokeWidth={1.8} />}</span><strong>{milestone.title}</strong><small>{milestone.target} {milestone.target === 1 ? 'reto' : 'retos'}</small></div>
+        })}</div>
+      </section>
+      <p className="catalog-note">Los 19 retos restantes se añadirán cuando estén definidos.</p>
+    </div>
+  )
+}
+
+function CategoryPicker({ categories, selected, onSelect, onClose }: { categories: string[]; selected: string; onSelect: (category: string) => void; onClose: () => void }) {
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [onClose])
+  return <div className="dialog-backdrop category-picker-backdrop" role="presentation" onClick={onClose}><section className="category-picker" role="dialog" aria-modal="true" aria-labelledby="category-picker-title" onClick={(event) => event.stopPropagation()}><div className="sheet-grabber"/><button type="button" className="detail-close category-picker-close" aria-label="Cerrar filtros" onClick={onClose}><X size={19}/></button><h2 id="category-picker-title">Filtrar retos</h2><p>Elige una categoría para ver sus retos.</p><div className="category-picker-options">{categories.map((category) => <button type="button" key={category} aria-pressed={selected === category} className={selected === category ? 'selected' : ''} onClick={() => onSelect(category)}>{category}{selected === category && <Check size={17}/>}</button>)}</div></section></div>
+}
+
+function localDateInput(date = new Date()): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+async function transformPhoto(file: File, rotation: number, square: boolean): Promise<Blob> {
+  const url = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    image.decoding = 'async'
+    image.src = url
+    await image.decode()
+    const scale = Math.min(1, 1920 / Math.max(image.naturalWidth, image.naturalHeight))
+    const sourceWidth = Math.max(1, Math.round(image.naturalWidth * scale))
+    const sourceHeight = Math.max(1, Math.round(image.naturalHeight * scale))
+    const swap = Math.abs(rotation % 180) === 90
+    const rotatedWidth = swap ? sourceHeight : sourceWidth
+    const rotatedHeight = swap ? sourceWidth : sourceHeight
+    const side = Math.min(rotatedWidth, rotatedHeight)
+    const canvas = document.createElement('canvas')
+    canvas.width = square ? side : rotatedWidth
+    canvas.height = square ? side : rotatedHeight
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('No se pudo preparar la fotografía.')
+    context.translate(canvas.width / 2, canvas.height / 2)
+    context.rotate(rotation * Math.PI / 180)
+    context.drawImage(image, -sourceWidth / 2, -sourceHeight / 2, sourceWidth, sourceHeight)
+    return await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('No se pudo procesar la foto. Prueba con otra imagen.')), 'image/jpeg', .88))
+  } catch {
+    throw new Error('El móvil no pudo leer esta imagen. Prueba con una foto JPEG o PNG.')
+  } finally { URL.revokeObjectURL(url) }
+}
+
+function AddMemoryScreen({ state, onSaved }: { state: StoredState; onSaved: (memory: Memory) => void }) {
+  const [file, setFile] = useState<File>()
+  const [cameraMode, setCameraMode] = useState(false)
+  const pickerRef = useRef<HTMLInputElement>(null)
+  const [rotation,setRotation]=useState(0);const [squareCrop,setSquareCrop]=useState(false)
+  const [preview, setPreview] = useState('')
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [date, setDate] = useState(localDateInput)
+  const [location, setLocation] = useState('')
+  const [coords, setCoords] = useState<{latitude:number;longitude:number}>()
+  const [manualLatitude, setManualLatitude] = useState('')
+  const [manualLongitude, setManualLongitude] = useState('')
+  const [challengeId, setChallengeId] = useState('')
+  const [collectionIds, setCollectionIds] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [locating, setLocating] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => { if (!file) { setPreview(''); return } const url = URL.createObjectURL(file); setPreview(url); return () => URL.revokeObjectURL(url) }, [file])
+  const chooseExample = async (challenge: Challenge) => {
+    setError('')
+    try { const image = await getExamplePhoto(challenge.referenceImage || ''); setFile(new File([image], `frame-${challenge.id}.jpg`, { type: 'image/jpeg' })); setTitle(challenge.title) }
+    catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo abrir la foto de ejemplo.') }
+  }
+  const save = async () => {
+    if (!file) { setError('Elige una fotografía para continuar.'); return }
+    setBusy(true); setError('')
+    try {
+      const challenge = state.challenges.find((item) => item.id === challengeId) ?? null
+      if (!!manualLatitude.trim() !== !!manualLongitude.trim()) throw new Error('Escribe la latitud y la longitud para ubicar el recuerdo.')
+      const latitude = manualLatitude.trim() ? Number(manualLatitude.replace(',', '.')) : coords?.latitude ?? null
+      const longitude = manualLongitude.trim() ? Number(manualLongitude.replace(',', '.')) : coords?.longitude ?? null
+      if (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) throw new Error('La latitud debe estar entre −90 y 90.')
+      if (longitude !== null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)) throw new Error('La longitud debe estar entre −180 y 180.')
+      const photo = await transformPhoto(file,rotation,squareCrop)
+      const memory = await saveMemoryWithPhoto({ title, description, capturedAt: date ? new Date(`${date}T12:00:00`).toISOString() : null, locationName: location, latitude, longitude, challenge, collectionIds }, file, photo)
+      onSaved(memory)
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo guardar el recuerdo.') } finally { setBusy(false) }
+  }
+  const useCurrentLocation = () => {
+    setError('')
+    if (!navigator.geolocation) { setError('Este navegador no permite usar la ubicación. Puedes introducir las coordenadas manualmente.'); return }
+    if (!window.isSecureContext) { setError('El GPS requiere una conexión segura (HTTPS). Puedes introducir las coordenadas manualmente.'); return }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(position => {
+      setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude })
+      setLocating(false)
+    }, reason => {
+      setError(reason.code === 1 ? 'No se autorizó la ubicación. Puedes introducir las coordenadas o guardar el recuerdo sin ella.' : 'No se pudo obtener la ubicación. Comprueba el GPS o introduce las coordenadas manualmente.')
+      setLocating(false)
+    }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 })
+  }
+  return <div className="form-screen"><header className="page-header"><div><h1>{file ? 'Detalles' : 'Añadir recuerdo'}</h1></div></header>
+    {!file ? <section className="photo-selection">
+      <div className="source-switch" role="tablist" aria-label="Origen de la foto"><button type="button" role="tab" aria-selected={!cameraMode} className={!cameraMode?'selected':''} onClick={()=>setCameraMode(false)}>Galería</button><button type="button" role="tab" aria-selected={cameraMode} className={cameraMode?'selected':''} onClick={()=>setCameraMode(true)}>Cámara</button></div>
+      <input ref={pickerRef} className="visually-hidden" type="file" accept="image/*" capture={cameraMode?'environment':undefined} onChange={event=>{const selected=event.currentTarget.files?.[0];event.currentTarget.value='';if(selected)setFile(selected)}}/>
+      <button className="photo-picker" type="button" onClick={()=>pickerRef.current?.click()}><Camera size={24}/><strong>{cameraMode?'Abrir cámara':'Elegir fotografía'}</strong><span>{cameraMode?'Haz una foto para este recuerdo':'Selecciona una foto de tu móvil'}</span></button>
+      <div className="demo-picker-heading"><h2>O prueba con una foto</h2><span>Ejemplos</span></div>
+      <div className="demo-photo-grid">{CHALLENGE_CATALOG.slice(0,6).map(challenge=><button type="button" key={challenge.id} onClick={()=>void chooseExample(challenge)} aria-label={`Usar ejemplo: ${challenge.title}`}><ChallengePhoto challenge={challenge}/><span>{challenge.title}</span></button>)}</div>
+      {error&&<p className="detail-error" role="alert">{error}</p>}
+    </section> : <>
+      <div className="photo-edit-tools"><button type="button" onClick={()=>setRotation(value=>(value+90)%360)}>Girar</button><button type="button" className={squareCrop?'selected':''} onClick={()=>setSquareCrop(value=>!value)}>{squareCrop?'Recorte cuadrado':'Recortar'}</button><button type="button" onClick={()=>pickerRef.current?.click()}>Cambiar foto</button><input ref={pickerRef} className="visually-hidden" type="file" accept="image/*" onChange={event=>{const selected=event.currentTarget.files?.[0];event.currentTarget.value='';if(selected)setFile(selected)}}/></div>
+      <div className="add-preview-button"><img style={{transform:`rotate(${rotation}deg)`,objectFit:squareCrop?'cover':'contain'}} src={preview} alt="Vista previa de la fotografía"/></div>
+      <label className="field-label">Título<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Un recuerdo especial" maxLength={100}/></label>
+      <label className="field-label">Descripción<textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="¿Qué quieres recordar?" rows={3}/></label>
+      <div className="field-row"><label className="field-label">Fecha<input type="date" value={date} onChange={(e) => setDate(e.target.value)}/></label><label className="field-label">Ubicación<input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Opcional"/></label></div>
+      <button type="button" className="location-button" disabled={locating} onClick={useCurrentLocation}><MapPin size={17}/>{locating?'Buscando ubicación…':coords?'Ubicación actual añadida':'Usar ubicación actual (opcional)'}</button>
+      <details className="manual-coordinates"><summary>Introducir coordenadas manuales</summary><div className="field-row"><label className="field-label">Latitud<input inputMode="decimal" value={manualLatitude} onChange={(event)=>setManualLatitude(event.target.value)} placeholder="36,75" /></label><label className="field-label">Longitud<input inputMode="decimal" value={manualLongitude} onChange={(event)=>setManualLongitude(event.target.value)} placeholder="−2,13" /></label></div><p>Se guardan solo en este dispositivo.</p></details>
+      <label className="field-label">Vincular a reto<select value={challengeId} onChange={(e) => setChallengeId(e.target.value)}><option value="">Recuerdo libre</option>{state.challenges.filter(c => !state.completions.some(x => x.challengeId === c.id)).map(c => <option value={c.id} key={c.id}>{String(c.number).padStart(2,'0')} · {c.title}</option>)}</select></label>
+      {state.collections.length > 0 && <fieldset className="collection-field"><legend>Añadir a colecciones</legend>{state.collections.map(c => <label key={c.id}><input type="checkbox" checked={collectionIds.includes(c.id)} onChange={e => setCollectionIds(ids => e.target.checked ? [...ids,c.id] : ids.filter(id => id !== c.id))}/>{c.name}</label>)}</fieldset>}
+      {error && <p className="detail-error" role="alert">{error}</p>}<button type="button" className="complete-challenge-button" disabled={busy} onClick={() => void save()}><Camera size={19}/>{busy ? 'Guardando…' : 'Guardar recuerdo'}</button>
+    </>}
+  </div>
+}
+
+function AlbumMemoryGrid({ memories, onOpen, grouped }: { memories: Memory[]; onOpen: (memory: Memory) => void; grouped: boolean }) {
+  if (!grouped) return <div className="album-grid">{memories.map(memory=><button type="button" key={memory.id} onClick={()=>onOpen(memory)}><PhotoMemory memory={memory} label={memory.title||'Recuerdo'}/><span>{memory.title||'Recuerdo'}</span></button>)}</div>
+  const groups=new globalThis.Map<string,Memory[]>()
+  memories.forEach(memory=>{const year=(memory.capturedAt||memory.createdAt).slice(0,4);groups.set(year,[...(groups.get(year)||[]),memory])})
+  return <div className="album-year-groups">{[...groups].map(([group,members])=><section key={group}><h2>{group}<small>{members.length} {members.length===1?'recuerdo':'recuerdos'}</small></h2><div className="album-grid">{members.map(memory=><button type="button" key={memory.id} onClick={()=>onOpen(memory)}><PhotoMemory memory={memory} label={memory.title||'Recuerdo'}/><span>{memory.title||'Recuerdo'}</span></button>)}</div></section>)}</div>
+}
+
+function localDateKey(value: string): string {
+  const date = new Date(value)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function AlbumCalendar({ memories, onOpen }: { memories: Memory[]; onOpen: (memory: Memory) => void }) {
+  const chronological = [...memories].sort((a, b) => (b.capturedAt || b.createdAt).localeCompare(a.capturedAt || a.createdAt))
+  const initialDate = chronological[0] ? new Date(chronological[0].capturedAt || chronological[0].createdAt) : new Date()
+  const [month, setMonth] = useState(() => new Date(initialDate.getFullYear(), initialDate.getMonth(), 1))
+  const [selectedDay, setSelectedDay] = useState(() => localDateKey(initialDate.toISOString()))
+  const memoriesByDay = new globalThis.Map<string, Memory[]>()
+  chronological.forEach((memory) => {
+    const key = localDateKey(memory.capturedAt || memory.createdAt)
+    memoriesByDay.set(key, [...(memoriesByDay.get(key) || []), memory])
+  })
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
+  const firstWeekday = (new Date(month.getFullYear(), month.getMonth(), 1).getDay() + 6) % 7
+  const monthLabel = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(month)
+  const selectedMemories = memoriesByDay.get(selectedDay) || []
+  const goToMonth = (offset: number) => {
+    const next = new Date(month.getFullYear(), month.getMonth() + offset, 1)
+    setMonth(next)
+    setSelectedDay(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-01`)
+  }
+
+  return <section className="calendar-view" aria-label="Calendario de recuerdos">
+    <div className="calendar-widget">
+      <div className="calendar-month"><button type="button" aria-label="Mes anterior" onClick={() => goToMonth(-1)}>‹</button><strong>{monthLabel}</strong><button type="button" aria-label="Mes siguiente" onClick={() => goToMonth(1)}>›</button></div>
+      <div className="calendar-days" role="grid" aria-label={monthLabel}>
+        {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((day, index) => <span className="calendar-weekday" role="columnheader" key={`${day}-${index}`}>{day}</span>)}
+        {Array.from({ length: firstWeekday }, (_, index) => <span className="calendar-blank" role="gridcell" key={`blank-${index}`} />)}
+        {Array.from({ length: daysInMonth }, (_, index) => {
+          const day = index + 1
+          const dateKey = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+          const hasMemories = memoriesByDay.has(dateKey)
+          return <button type="button" role="gridcell" key={dateKey} className={`${hasMemories ? 'has-memory' : ''} ${selectedDay === dateKey ? 'selected' : ''}`} aria-label={`${day} de ${monthLabel}${hasMemories ? `, ${memoriesByDay.get(dateKey)?.length} recuerdos` : ''}`} aria-selected={selectedDay === dateKey} onClick={() => setSelectedDay(dateKey)}>{day}{hasMemories && <i aria-hidden="true" />}</button>
+        })}
+      </div>
+    </div>
+    <div className="calendar-day-results"><h2>{new Date(`${selectedDay}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
+      {selectedMemories.length ? selectedMemories.map((memory) => <button type="button" key={memory.id} onClick={() => onOpen(memory)}><PhotoMemory memory={memory} label={memory.title || 'Recuerdo'} /><span>{memory.title || 'Recuerdo'}</span><ChevronRight size={17} /></button>) : <p>No hay recuerdos guardados ese día.</p>}
+    </div>
+  </section>
+}
+
+function AlbumScreen({ state, onOpen, onCreateCollection, onBackupRefresh, onAdd, focusCollections, onCollectionFocusHandled }: { state: StoredState; onOpen: (memory: Memory) => void; onCreateCollection: () => void; onBackupRefresh: () => Promise<void>; onAdd: () => void; focusCollections: boolean; onCollectionFocusHandled: () => void }) {
+  const [mode, setMode] = useState<'all' | 'favorites' | 'years' | 'calendar' | 'collections'>('all')
+  const [selectedCollectionId,setSelectedCollectionId]=useState('')
+  const [backupBusy,setBackupBusy]=useState(false);const [backupMessage,setBackupMessage]=useState('');const backupInput=useRef<HTMLInputElement>(null)
+  useEffect(() => { if (focusCollections) { setMode('collections'); setSelectedCollectionId(''); onCollectionFocusHandled() } }, [focusCollections, onCollectionFocusHandled])
+  let memories = [...state.memories].sort((a,b) => (b.capturedAt || b.createdAt).localeCompare(a.capturedAt || a.createdAt))
+  if (mode === 'favorites') memories = memories.filter(m => m.favorite)
+  if (mode === 'collections' && selectedCollectionId) memories = memories.filter(m => state.collectionMemories.some(link => link.collectionId===selectedCollectionId && link.memoryId===m.id))
+  return <div className="album-screen"><header className="page-header"><div><p className="page-eyebrow">TUS FOTOGRAFÍAS</p><h1>Álbum</h1></div><div className="album-header-actions"><button className={`album-calendar-button ${mode==='calendar'?'selected':''}`} type="button" aria-label="Abrir calendario" title="Calendario" onClick={()=>setMode(current=>current==='calendar'?'all':'calendar')}><CalendarDays size={19}/></button><button className="album-add-button" type="button" onClick={onAdd}><Camera size={18}/> Añadir</button></div></header>
+    <details className="backup-section"><summary><MoreHorizontal size={17}/> Copias de seguridad</summary><div className="backup-toolbar"><button type="button" disabled={backupBusy} onClick={async()=>{setBackupBusy(true);setBackupMessage('');try{downloadBackup(await exportBackup());setBackupMessage('Copia preparada para guardar o compartir.')}catch{setBackupMessage('No se pudo crear la copia.')}finally{setBackupBusy(false)}}}><Download size={17}/>Exportar copia</button><button type="button" disabled={backupBusy} onClick={()=>backupInput.current?.click()}><Upload size={17}/>Importar copia</button><input ref={backupInput} className="visually-hidden" type="file" accept=".zip,.frame.zip,application/zip" onChange={async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;if(!window.confirm('La copia sustituirá los recuerdos de este dispositivo. ¿Continuar?'))return;setBackupBusy(true);setBackupMessage('');try{const result=await importBackup(file);await onBackupRefresh();setBackupMessage(`Copia restaurada: ${result.memories} recuerdos.`)}catch(reason){setBackupMessage(reason instanceof Error?reason.message:'No se pudo restaurar la copia.')}finally{setBackupBusy(false)}}}/></div>{backupMessage&&<p className="backup-message" role="status">{backupMessage}</p>}</details>
+    {mode === 'calendar' ? <div className="calendar-screen"><div className="calendar-screen-heading"><button type="button" onClick={()=>setMode('all')}><ChevronRight size={17}/> Álbum</button><h2>Calendario</h2></div><AlbumCalendar memories={state.memories} onOpen={onOpen}/></div> : <>
+      <div className="album-tabs"><button className={mode==='all'?'selected':''} onClick={()=>setMode('all')}>Galería</button><button className={mode==='years'?'selected':''} onClick={()=>setMode('years')}>Por años</button><button className={mode==='favorites'?'selected':''} onClick={()=>setMode('favorites')}>Favoritas</button><button className={mode==='collections'?'selected':''} onClick={()=>setMode('collections')}>Colecciones</button></div>
+      {mode === 'collections' ? selectedCollectionId ? <><div className="collection-heading"><button type="button" onClick={()=>setSelectedCollectionId('')}>&lsaquo; Colecciones</button><h2>{state.collections.find(c=>c.id===selectedCollectionId)?.name}</h2></div>{memories.length ? <div className="album-grid">{memories.map(memory=><button type="button" key={memory.id} onClick={()=>onOpen(memory)}><PhotoMemory memory={memory} label={memory.title||'Recuerdo'}/><span>{memory.title||'Recuerdo'}</span></button>)}</div> : <p className="album-empty">Todavía no hay fotos en esta colección.</p>}</> : <><div className="collection-heading"><h2>Mis colecciones</h2><button onClick={onCreateCollection} type="button">Crear colección</button></div>{state.collections.length ? <div className="collection-list">{state.collections.map(collection => {const count=state.collectionMemories.filter(x=>x.collectionId===collection.id).length;return <button type="button" className="collection-row" key={collection.id} onClick={()=>setSelectedCollectionId(collection.id)}><Images size={21}/><div><strong>{collection.name}</strong><span>{count} {count===1?'recuerdo':'recuerdos'}</span></div><ChevronRight size={18}/></button>})}</div> : <p className="album-empty">Crea tu primera colección para ordenar tus recuerdos.</p>}</> : <>
+        {memories.length ? <AlbumMemoryGrid memories={memories} onOpen={onOpen} grouped={mode==='years'}/> : <div className="album-empty album-empty-gallery"><span className="album-empty-icon"><Images size={24}/></span><strong>Tu álbum está listo para llenarse</strong><small>Guarda un recuerdo y lo verás aquí.</small></div>}
+      </>}
+    </>}
+  </div>
+}
+
+function CollectionComposer({ onClose, onSave }: { onClose: () => void; onSave: (name: string, description: string) => Promise<void> }) {
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const nameInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    nameInput.current?.focus()
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape' && !busy) onClose() }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [busy, onClose])
+  const submit = async (event: import('react').FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!name.trim()) { setError('Escribe un nombre para la colección.'); nameInput.current?.focus(); return }
+    setBusy(true); setError('')
+    try { await onSave(name, description) }
+    catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo crear la colección.'); setBusy(false) }
+  }
+  return <div className="dialog-backdrop collection-composer-backdrop" role="presentation" onClick={() => { if (!busy) onClose() }}><section className="collection-composer" role="dialog" aria-modal="true" aria-labelledby="collection-composer-title" onClick={event => event.stopPropagation()}><div className="sheet-grabber"/><button type="button" className="detail-close collection-composer-close" aria-label="Cerrar" disabled={busy} onClick={onClose}><X size={19}/></button><h2 id="collection-composer-title">Nueva colección</h2><p>Guarda juntos los recuerdos que quieras volver a encontrar.</p><form onSubmit={event => void submit(event)}><label className="field-label">Nombre<input ref={nameInput} value={name} onChange={event => setName(event.target.value)} maxLength={60} placeholder="Por ejemplo, Viajes" /></label><label className="field-label">Descripción <span>(opcional)</span><textarea rows={3} value={description} onChange={event => setDescription(event.target.value)} maxLength={240} placeholder="Añade una nota para esta colección" /></label>{error && <p className="detail-error" role="alert">{error}</p>}<button type="submit" className="complete-challenge-button" disabled={busy}>{busy ? 'Creando colección…' : 'Crear colección'}</button></form></section></div>
+}
+
+function MemoryViewer({ memory, memories, collections, selectedCollectionIds, challenge, onClose, onChange, onCollections, onReplace, onUnlink }: { memory: Memory; memories: Memory[]; collections: Collection[]; selectedCollectionIds: string[]; challenge?: Challenge; onClose: () => void; onChange: (memory: Memory) => void; onCollections: (ids: string[]) => void; onReplace: (id:string,file:File)=>Promise<void>; onUnlink: () => void }) {
+  const [editing,setEditing]=useState(false);const [menuOpen,setMenuOpen]=useState(false);const [title,setTitle]=useState(memory.title);const [description,setDescription]=useState(memory.description);const [location,setLocation]=useState(memory.locationName||'');const [date,setDate]=useState(localDateInput(new Date(memory.capturedAt||memory.createdAt)));const [checkedCollectionIds,setCheckedCollectionIds]=useState(selectedCollectionIds);const [actionError,setActionError]=useState('');const [replaceBusy,setReplaceBusy]=useState(false);const replaceInput=useRef<HTMLInputElement>(null)
+  const collectionSignature = [...selectedCollectionIds].sort().join('|')
+  useEffect(() => { setCheckedCollectionIds(selectedCollectionIds) }, [memory.id, collectionSignature])
+  const updateCollections = async (collectionId: string, checked: boolean) => {
+    const next = checked ? [...new Set([...checkedCollectionIds, collectionId])] : checkedCollectionIds.filter(id => id !== collectionId)
+    setCheckedCollectionIds(next); setActionError('')
+    try { await onCollections(next) }
+    catch { setCheckedCollectionIds(selectedCollectionIds); setActionError('No se pudieron guardar las colecciones de este recuerdo.') }
+  }
+  const index=memories.findIndex(m=>m.id===memory.id)
+  const share=async()=>{try{if(!navigator.share){setActionError('Este navegador no ofrece la opción de compartir.');return}const asset=await getAsset(memory.id);if(asset&&navigator.canShare?.({files:[new File([asset.original],`${memory.title||'FRAME'}.jpg`,{type:asset.mimeType})]})){await navigator.share({files:[new File([asset.original],`${memory.title||'FRAME'}.jpg`,{type:asset.mimeType})],title:memory.title||'Recuerdo FRAME'});return}await navigator.share({title:memory.title||'Recuerdo FRAME',text:memory.description||memory.locationName||'Un recuerdo de FRAME'})}catch(reason){if(!(reason instanceof Error&&reason.name==='AbortError'))setActionError('No se pudo compartir este recuerdo desde el navegador.')}}
+  return <div className="viewer-backdrop" onClick={onClose}><section className="memory-viewer" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><PhotoMemory memory={memory} label={memory.title||'Recuerdo'}/><button className="viewer-close" onClick={onClose} aria-label="Cerrar"><X/></button><div className="viewer-actions"><button onClick={()=>{setActionError('');void share()}} aria-label="Compartir"><Share2 size={20}/></button><button onClick={()=>onChange({...memory,favorite:!memory.favorite})} aria-label={memory.favorite?'Quitar de favoritas':'Marcar favorita'}><Heart size={20} fill={memory.favorite?'currentColor':'none'}/></button><div className="viewer-menu-wrap"><button className="viewer-menu-trigger" aria-label="Más opciones" aria-expanded={menuOpen} onClick={()=>setMenuOpen(open=>!open)}><MoreHorizontal size={22}/></button>{menuOpen&&<div className="viewer-menu" role="menu"><button role="menuitem" onClick={()=>{setEditing(true);setMenuOpen(false)}}>Editar detalles</button><button role="menuitem" disabled={replaceBusy} onClick={()=>{setMenuOpen(false);replaceInput.current?.click()}}>{replaceBusy?'Guardando foto…':'Sustituir fotografía'}</button>{challenge&&<button role="menuitem" onClick={()=>{setMenuOpen(false);onUnlink()}}>Desvincular del reto</button>}</div>}</div><input ref={replaceInput} className="visually-hidden" type="file" accept="image/*" onChange={async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;setReplaceBusy(true);setActionError('');try{await onReplace(memory.id,file)}catch{setActionError('No se pudo sustituir la foto. Comprueba que sea una imagen y haya espacio disponible.')}finally{setReplaceBusy(false)}}}/></div>
+    {actionError&&<p className="viewer-action-error" role="alert">{actionError}</p>}
+    {editing?<div className="viewer-edit"><label className="field-label">Fecha<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label className="field-label">Título<input value={title} onChange={e=>setTitle(e.target.value)}/></label><label className="field-label">Descripción<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)}/></label><label className="field-label">Ubicación<input value={location} onChange={e=>setLocation(e.target.value)}/></label>{collections.length>0&&<fieldset className="collection-field"><legend>Colecciones</legend>{collections.map(c=><label key={c.id}><input type="checkbox" checked={checkedCollectionIds.includes(c.id)} onChange={e=>void updateCollections(c.id,e.target.checked)}/>{c.name}</label>)}</fieldset>}<button className="complete-challenge-button" onClick={()=>{onChange({...memory,title,description,locationName:location||null,capturedAt:date?new Date(`${date}T12:00:00`).toISOString():null});setEditing(false)}}>Guardar cambios</button></div>:<div className="viewer-info"><h2>{memory.title||'Recuerdo'}</h2><p>{new Date(memory.capturedAt||memory.createdAt).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}</p>{memory.locationName&&<p><MapPin size={16}/> {memory.locationName}</p>}{memory.description&&<p>{memory.description}</p>}{challenge&&<p className="viewer-challenge">Reto {String(challenge.number).padStart(2,'0')} · {challenge.title}</p>}</div>}
+    <div className="viewer-nav"><button disabled={index>=memories.length-1} onClick={()=>onChange(memories[index+1])}>Anterior</button><button disabled={index<=0} onClick={()=>onChange(memories[index-1])}>Siguiente</button></div></section></div>
+}
+
+type MapPlaceGroup = { key: string; latitude: number; longitude: number; label: string; memories: Memory[] }
+type MapViewState = { latitude: number; longitude: number; zoom: number }
+const MAP_TILE_SIZE = 256
+
+function coordinateToWorld(latitude: number, longitude: number, zoom: number): { x: number; y: number } {
+  const scale = MAP_TILE_SIZE * 2 ** zoom
+  const lat = Math.max(-85.0511, Math.min(85.0511, latitude)) * Math.PI / 180
+  return { x: (longitude + 180) / 360 * scale, y: (1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * scale }
+}
+
+function worldToCoordinate(x: number, y: number, zoom: number): { latitude: number; longitude: number } {
+  const scale = MAP_TILE_SIZE * 2 ** zoom
+  const n = Math.PI - 2 * Math.PI * y / scale
+  return { latitude: Math.atan(Math.sinh(n)) * 180 / Math.PI, longitude: x / scale * 360 - 180 }
+}
+
+function fitMapToPlaces(places: MapPlaceGroup[], width: number, height: number): MapViewState {
+  if (!places.length) return { latitude: 20, longitude: 0, zoom: 2 }
+  for (let zoom = 16; zoom >= 2; zoom -= 1) {
+    const points = places.map((place) => coordinateToWorld(place.latitude, place.longitude, zoom))
+    const xs = points.map((point) => point.x)
+    const ys = points.map((point) => point.y)
+    const spanX = Math.max(...xs) - Math.min(...xs)
+    const spanY = Math.max(...ys) - Math.min(...ys)
+    if (spanX <= Math.max(100, width - 80) && spanY <= Math.max(100, height - 90)) {
+      const center = worldToCoordinate((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, zoom)
+      return { ...center, zoom }
+    }
+  }
+  return { latitude: places[0].latitude, longitude: places[0].longitude, zoom: 2 }
+}
+
+function OpenStreetMapView({ places, selectedKey, onSelect }: { places: MapPlaceGroup[]; selectedKey?: string; onSelect: (key: string) => void }) {
+  const mapRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<{ x: number; y: number; worldX: number; worldY: number } | null>(null)
+  const [size, setSize] = useState({ width: 340, height: 330 })
+  const [view, setView] = useState<MapViewState>(() => fitMapToPlaces(places, 340, 330))
+  const placesSignature = places.map((place) => place.key).join('|')
+  useEffect(() => {
+    const element = mapRef.current
+    if (!element) return
+    const updateSize = () => setSize({ width: element.clientWidth || 340, height: element.clientHeight || 330 })
+    updateSize()
+    if (typeof ResizeObserver === 'undefined') { window.addEventListener('resize', updateSize); return () => window.removeEventListener('resize', updateSize) }
+    const observer = new ResizeObserver(updateSize)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  useEffect(() => { if (places.length) setView(fitMapToPlaces(places, size.width, size.height)) }, [placesSignature, size.width, size.height])
+
+  const center = coordinateToWorld(view.latitude, view.longitude, view.zoom)
+  const tileCount = 2 ** view.zoom
+  const columns = Math.ceil(size.width / MAP_TILE_SIZE) + 2
+  const rows = Math.ceil(size.height / MAP_TILE_SIZE) + 2
+  const firstTileX = Math.floor(center.x / MAP_TILE_SIZE) - Math.floor(columns / 2)
+  const firstTileY = Math.floor(center.y / MAP_TILE_SIZE) - Math.floor(rows / 2)
+  const tiles: Array<{ key: string; x: number; y: number; left: number; top: number }> = []
+  for (let column = 0; column < columns; column += 1) {
+    for (let row = 0; row < rows; row += 1) {
+      const worldX = firstTileX + column
+      const worldY = firstTileY + row
+      if (worldY < 0 || worldY >= tileCount) continue
+      const x = ((worldX % tileCount) + tileCount) % tileCount
+      tiles.push({ key: `${view.zoom}/${x}/${worldY}/${worldX}`, x, y: worldY, left: worldX * MAP_TILE_SIZE - center.x + size.width / 2, top: worldY * MAP_TILE_SIZE - center.y + size.height / 2 })
+    }
+  }
+  const markerPosition = (place: MapPlaceGroup) => {
+    const point = coordinateToWorld(place.latitude, place.longitude, view.zoom)
+    let dx = point.x - center.x
+    const worldWidth = MAP_TILE_SIZE * tileCount
+    if (dx > worldWidth / 2) dx -= worldWidth
+    if (dx < -worldWidth / 2) dx += worldWidth
+    return { left: size.width / 2 + dx, top: size.height / 2 + point.y - center.y }
+  }
+  const startDrag = (event: import('react').PointerEvent<HTMLDivElement>) => {
+    if (event.target instanceof Element && event.target.closest('button, a')) return
+    const start = coordinateToWorld(view.latitude, view.longitude, view.zoom)
+    dragRef.current = { x: event.clientX, y: event.clientY, worldX: start.x, worldY: start.y }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  const moveDrag = (event: import('react').PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (!drag) return
+    const location = worldToCoordinate(drag.worldX - (event.clientX - drag.x), drag.worldY - (event.clientY - drag.y), view.zoom)
+    setView((current) => ({ ...location, zoom: current.zoom }))
+  }
+  const zoomBy = (amount: number) => setView((current) => ({ ...current, zoom: Math.max(2, Math.min(17, current.zoom + amount)) }))
+
+  return <div ref={mapRef} className="osm-map-canvas" aria-label="Mapa interactivo de OpenStreetMap" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={() => { dragRef.current = null }} onPointerCancel={() => { dragRef.current = null }}>
+    {tiles.map((tile) => <img className="osm-tile" key={tile.key} src={`https://tile.openstreetmap.org/${view.zoom}/${tile.x}/${tile.y}.png`} alt="" draggable="false" referrerPolicy="origin" style={{ left: tile.left, top: tile.top }} />)}
+    {places.map((place) => {
+      const position = markerPosition(place)
+      if (position.left < -28 || position.left > size.width + 28 || position.top < -40 || position.top > size.height + 8) return null
+      return <button type="button" key={place.key} className={`osm-marker ${selectedKey === place.key ? 'selected' : ''}`} aria-label={`${place.label}, ${place.memories.length} ${place.memories.length === 1 ? 'recuerdo' : 'recuerdos'}`} aria-pressed={selectedKey === place.key} onClick={() => onSelect(place.key)} style={{ left: position.left, top: position.top }}><MapPin size={30} fill="currentColor" strokeWidth={2.2}/>{place.memories.length > 1 && <span>{place.memories.length}</span>}</button>
+    })}
+    <div className="osm-map-controls"><button type="button" aria-label="Acercar mapa" onClick={() => zoomBy(1)}>+</button><button type="button" aria-label="Alejar mapa" onClick={() => zoomBy(-1)}>−</button></div>
+    <div className="osm-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></div>
+  </div>
+}
+
+function MapScreen({ memories, onOpen, onAdd }: { memories: Memory[]; onOpen: (memory: Memory) => void; onAdd: () => void }) {
+  const located = memories.filter((memory) => Number.isFinite(memory.latitude) && Number.isFinite(memory.longitude))
+  const [year, setYear] = useState('Todos')
+  const [selectedKey, setSelectedKey] = useState('')
+  const memoriesWithPlace = memories.filter((memory) => (Number.isFinite(memory.latitude) && Number.isFinite(memory.longitude)) || !!memory.locationName?.trim())
+  const years = [...new Set(memoriesWithPlace.map((memory) => (memory.capturedAt || memory.createdAt).slice(0, 4)))].sort().reverse()
+  const visible = year === 'Todos' ? memoriesWithPlace : memoriesWithPlace.filter((memory) => (memory.capturedAt || memory.createdAt).startsWith(year))
+  const visibleLocated = visible.filter((memory) => Number.isFinite(memory.latitude) && Number.isFinite(memory.longitude))
+  const grouped = new globalThis.Map<string, MapPlaceGroup>()
+  visibleLocated.forEach((memory) => {
+    if (memory.latitude === null || memory.longitude === null) return
+    const latitude = Number(memory.latitude.toFixed(4))
+    const longitude = Number(memory.longitude.toFixed(4))
+    const key = `${latitude},${longitude}`
+    const existing = grouped.get(key)
+    if (existing) existing.memories.push(memory)
+    else grouped.set(key, { key, latitude, longitude, label: memory.locationName?.trim() || 'Ubicación guardada', memories: [memory] })
+  })
+  const places = [...grouped.values()]
+  const selectedPlace = places.find((place) => place.key === selectedKey) || places[0]
+  const namedLocations = visible.map((memory) => memory.locationName?.trim()).filter((value): value is string => !!value && value.includes(','))
+  const cities = new Set(namedLocations.map((value) => value.split(',')[0].trim()).filter(Boolean))
+  const countries = new Set(namedLocations.map((value) => { const parts = value.split(','); return parts[parts.length - 1]?.trim() || '' }).filter(Boolean))
+  const namedWithoutCoordinates = visible.filter((memory) => !!memory.locationName?.trim() && (!Number.isFinite(memory.latitude) || !Number.isFinite(memory.longitude)))
+  return <div className="map-screen"><header className="page-header"><div><p className="page-eyebrow">LUGARES QUE GUARDAMOS</p><h1>Mapa</h1></div><span className="catalog-total">{visibleLocated.length} <small>recuerdos ubicados</small></span></header>
+    <label className="year-select"><span>Año</span><select value={year} onChange={(event) => { setYear(event.target.value); setSelectedKey('') }}><option>Todos</option>{years.map((value) => <option key={value}>{value}</option>)}</select><ChevronRight size={17}/></label>
+    {places.length ? <>
+      <div className="map-summary"><div><strong>{places.length}</strong><span>lugares</span></div><div><strong>{cities.size}</strong><span>ciudades indicadas</span></div><div><strong>{countries.size}</strong><span>países</span></div></div>
+      <OpenStreetMapView places={places} selectedKey={selectedPlace?.key} onSelect={setSelectedKey}/>
+      <p className="map-privacy-note">El mapa carga desde OpenStreetMap con conexión a internet. Al verlo, el servicio recibe la zona que estás consultando.</p>
+      <div className="map-place-details"><div className="map-place-heading"><div><h2>{selectedPlace?.label}</h2><span>{selectedPlace?.memories.length} {selectedPlace?.memories.length === 1 ? 'recuerdo' : 'recuerdos'} en este lugar</span></div><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Avisar de un error</a></div>
+        <div className="map-place-memories">{selectedPlace?.memories.map((memory) => <button type="button" className="map-place-memory" key={memory.id} onClick={() => onOpen(memory)}><PhotoMemory memory={memory} label={memory.title || 'Recuerdo'}/><span><strong>{memory.title || 'Recuerdo'}</strong><small>{new Date(memory.capturedAt || memory.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}</small></span><ChevronRight size={17}/></button>)}</div>
+      </div>
+    </> : <div className="map-placeholder"><Map size={30}/><strong>{located.length ? 'No hay ubicaciones en este año' : 'Aún no hay lugares guardados'}</strong><span>{located.length ? 'Prueba con otro año o añade un recuerdo con ubicación.' : 'Puedes escribir un lugar o guardar las coordenadas al añadir un recuerdo.'}</span><button type="button" onClick={onAdd}>Añadir recuerdo</button></div>}
+    {namedWithoutCoordinates.length > 0 && <section className="map-unlocated"><div className="section-heading"><h2>Lugares sin coordenadas</h2><span>{namedWithoutCoordinates.length}</span></div>{namedWithoutCoordinates.map((memory) => <button type="button" key={memory.id} onClick={() => onOpen(memory)}><PhotoMemory memory={memory} label={memory.title || 'Recuerdo'}/><span><strong>{memory.locationName}</strong><small>{memory.title || 'Ver recuerdo'}</small></span><ChevronRight size={17}/></button>)}</section>}
+  </div>
+}
+
+function AddMenu({ onClose, onAction, demoLoaded, demoBusy, demoError, onDemo }: { onClose: () => void; onAction: (action: 'upload' | 'challenge' | 'location' | 'collection' | 'free') => void; demoLoaded: boolean; demoBusy: boolean; demoError: string; onDemo: () => void }) {
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [onClose])
+  const rows = [
+    { key: 'upload' as const, icon: Camera, title: 'Subir fotografía', subtitle: 'Desde tu galería o cámara' },
+    { key: 'challenge' as const, icon: Target, title: 'Completar un reto', subtitle: 'Añade una foto a uno de tus retos' },
+    { key: 'location' as const, icon: MapPin, title: 'Añadir ubicación', subtitle: 'Guarda un lugar en tu mapa' },
+    { key: 'collection' as const, icon: BookOpen, title: 'Crear colección', subtitle: 'Agrupa tus fotos por temática' },
+    { key: 'free' as const, icon: Pencil, title: 'Recuerdo libre', subtitle: 'Una foto, una historia, sin reto' },
+  ]
+  return <div className="add-menu-backdrop" role="presentation" onClick={onClose}>
+    <section className="add-menu-sheet" role="dialog" aria-modal="true" aria-labelledby="add-menu-title" onClick={event => event.stopPropagation()}>
+      <div className="sheet-grabber" />
+      <button className="add-menu-close" type="button" aria-label="Cerrar menú" onClick={onClose}><X size={20}/></button>
+      <h2 id="add-menu-title">Añadir un recuerdo</h2>
+      <div className="add-menu-options">{rows.map(({key, icon: Icon, title, subtitle}) => <button type="button" key={key} onClick={() => onAction(key)}><Icon size={23} strokeWidth={1.8}/><span><strong>{title}</strong><small>{subtitle}</small></span><ChevronRight size={18}/></button>)}</div>
+      <button className="demo-data-button" type="button" disabled={demoBusy} onClick={onDemo}>{demoBusy ? 'Preparando…' : demoLoaded ? 'Quitar contenido de ejemplo' : 'Cargar contenido de ejemplo'}</button>
+      {demoError && <p className="demo-data-error" role="alert">{demoError}</p>}
+    </section>
+  </div>
+}
+
+function UploadSuccess({ memory, onView, onContinue }: { memory: Memory; onView: () => void; onContinue: () => void }) {
+  return <div className="upload-success-backdrop">
+    <PhotoMemory memory={memory} label={memory.title || 'Foto subida'} />
+    <div className="upload-success-shade" />
+    <section className="upload-success-card" role="dialog" aria-modal="true" aria-labelledby="upload-success-title">
+      <span className="upload-success-check"><Check size={31} strokeWidth={1.8}/></span>
+      <h2 id="upload-success-title">¡Imagen subida!</h2>
+      <p>Se ha añadido a tus recuerdos{memory.title ? ` como “${memory.title}”` : ''}.</p>
+      <button className="upload-success-primary" type="button" onClick={onView}>Ver imagen</button>
+      <button className="upload-success-secondary" type="button" onClick={onContinue}>Seguir añadiendo</button>
+    </section>
+  </div>
+}
+
+function App() {
+  const [screen, setScreen] = useState<Screen>('home')
+  const [selectedChallenge, setSelectedChallenge] = useState<Challenge | null>(null)
+  const [viewingMemory, setViewingMemory] = useState<Memory | null>(null)
+  const [savedConfirmation, setSavedConfirmation] = useState<Memory | null>(null)
+  const [addFormKey, setAddFormKey] = useState(0)
+  const [addMenuOpen, setAddMenuOpen] = useState(false)
+  const [collectionComposerOpen, setCollectionComposerOpen] = useState(false)
+  const [focusCollections, setFocusCollections] = useState(false)
+  const [state, setState] = useState<StoredState>({ challenges: CHALLENGE_CATALOG, memories: [], completions: [], collections: [], collectionMemories: [] })
+  const [startupState, setStartupState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [startupError, setStartupError] = useState('')
+  const [demoBusy, setDemoBusy] = useState(false)
+  const [demoError, setDemoError] = useState('')
+
+  const refresh = async () => {
+    const [challenges, memories, completions, collections, collectionMemories] = await Promise.all([getAll('challenges'), getAll('memories'), getAll('completions'), getAll('collections'), getAll('collectionMemories')])
+    setState({ challenges, memories: memories.sort((a,b) => (b.capturedAt || b.createdAt).localeCompare(a.capturedAt || a.createdAt)), completions, collections, collectionMemories })
+  }
+  useEffect(() => { let active = true; void initializeLocalData().then(async () => { const [challenges,memories,completions,collections,collectionMemories]=await Promise.all([getAll('challenges'),getAll('memories'),getAll('completions'),getAll('collections'),getAll('collectionMemories')]);if(active){setState({challenges,memories:memories.sort((a,b)=>(b.capturedAt||b.createdAt).localeCompare(a.capturedAt||a.createdAt)),completions,collections,collectionMemories});setStartupState('ready')} }).catch((error:unknown)=>{console.error('No se pudo leer el catálogo local de FRAME.',error);if(active){setStartupError(error instanceof Error?error.message:'No se pudieron abrir los recuerdos guardados.');setStartupState('error')}});return()=>{active=false}},[])
+  const handleComplete = async (challenge: Challenge, file: File) => { const photo=await transformPhoto(file,0,false);const memory=await completeChallengeWithPhoto(challenge,file,photo);await refresh();setSelectedChallenge(null);setSavedConfirmation(memory) }
+  const handleReplace = async (memoryId: string, file: File) => { const photo=await transformPhoto(file,0,false);await replaceMemoryPhoto(memoryId,file,photo);const updatedMemory=(await getAll('memories')).find(memory=>memory.id===memoryId);await refresh();if(updatedMemory&&viewingMemory?.id===memoryId)setViewingMemory(updatedMemory);if(selectedChallenge)setSelectedChallenge(null) }
+  const selectedCompletion = selectedChallenge ? state.completions.find(item=>item.challengeId===selectedChallenge.id) : undefined
+  const selectedMemory = selectedCompletion ? state.memories.find(item=>item.id===selectedCompletion.memoryId) : undefined
+  const saveCollection = async (name: string, description: string) => { await createCollection(name, description); await refresh(); setCollectionComposerOpen(false); setFocusCollections(true); setScreen('album') }
+  const handleMemoryChange = async (memory: Memory) => {
+    if (viewingMemory?.id !== memory.id) { setViewingMemory(memory); return }
+    await updateMemory(memory); await refresh(); setViewingMemory(memory)
+  }
+  const unlinkMemory = async () => { if (!viewingMemory) return; await removeMemoryFromChallenge(viewingMemory.id); await refresh(); setViewingMemory(null) }
+  const handleCollections = async (ids:string[]) => { if(!viewingMemory)return;await setMemoryCollections(viewingMemory.id,ids);await refresh() }
+  const completionForMemory = viewingMemory ? state.completions.find(item=>item.memoryId===viewingMemory.id) : undefined
+  const linkedChallenge = completionForMemory ? state.challenges.find(item=>item.id===completionForMemory.challengeId) : undefined
+  const linkedCollectionIds = viewingMemory ? state.collectionMemories.filter(item=>item.memoryId===viewingMemory.id).map(item=>item.collectionId) : []
+  const nav = (next: Screen) => { setScreen(next); setViewingMemory(null) }
+  const openChallengeOrPhoto = (challenge: Challenge) => {
+    const completion = state.completions.find(item => item.challengeId === challenge.id)
+    const memory = completion ? state.memories.find(item => item.id === completion.memoryId) : undefined
+    if (memory) setViewingMemory(memory)
+    else setSelectedChallenge(challenge)
+  }
+  const confirmAddMemory = async (memory: Memory) => { await refresh(); setAddFormKey(value => value + 1); setSavedConfirmation(memory) }
+  const viewSavedMemory = () => { if (!savedConfirmation) return; const memory = savedConfirmation; setSavedConfirmation(null); setScreen('album'); setViewingMemory(memory) }
+  const continueAdding = () => { setSavedConfirmation(null); setScreen('add'); setAddFormKey(value => value + 1) }
+  const openAddMenu = () => { setDemoError(''); setAddMenuOpen(true) }
+  const runAddAction = (action: 'upload' | 'challenge' | 'location' | 'collection' | 'free') => {
+    setAddMenuOpen(false)
+    if (action === 'challenge') { nav('challenges'); return }
+    if (action === 'collection') { setCollectionComposerOpen(true); return }
+    nav('add')
+  }
+  const toggleDemoData = async () => {
+    setDemoBusy(true)
+    setDemoError('')
+    try { if (state.memories.some(memory => memory.demo)) await removeDemoData(); else await seedDemoData(); await refresh() }
+    catch (error) { setDemoError(error instanceof Error ? error.message : 'No se pudieron actualizar los datos de ejemplo.') }
+    finally { setDemoBusy(false) }
+  }
+  if (startupState !== 'ready') return <main className="app-startup" aria-live="polite"><div className="startup-brand">FRAME<span>.</span></div>{startupState === 'loading' ? <><div className="startup-spinner"/><p>Abriendo tus recuerdos…</p></> : <><div className="startup-error-icon"><Images size={22}/></div><h1>No se pudo abrir FRAME</h1><p>{startupError}</p><button type="button" onClick={() => window.location.reload()}>Volver a intentar</button></>}</main>
+  return <div className="app-shell"><main className="app-content">
+    {screen==='home'&&<HomeScreen state={state} onChallenges={()=>nav('challenges')} onOpenChallenge={openChallengeOrPhoto} onOpenMemory={setViewingMemory} onAlbum={()=>nav('album')} onAdd={openAddMenu}/>}
+    {screen==='challenges'&&<ChallengesScreen state={state} onOpenChallenge={openChallengeOrPhoto}/>}
+    {screen==='add'&&<AddMemoryScreen key={addFormKey} state={state} onSaved={memory=>void confirmAddMemory(memory)}/>}
+    {screen==='album'&&<AlbumScreen state={state} onOpen={setViewingMemory} onCreateCollection={()=>setCollectionComposerOpen(true)} onBackupRefresh={refresh} onAdd={openAddMenu} focusCollections={focusCollections} onCollectionFocusHandled={()=>setFocusCollections(false)}/>}
+    {screen==='map'&&<MapScreen memories={state.memories} onOpen={setViewingMemory} onAdd={()=>nav('add')}/>}
+  </main><nav className="bottom-navigation" aria-label="Navegación principal">
+    <button type="button" className={screen==='home'?'active':''} onClick={()=>nav('home')}><Home size={21} fill={screen==='home'?'currentColor':'none'}/><span>Inicio</span></button>
+    <button type="button" className={screen==='challenges'?'active':''} onClick={()=>nav('challenges')}><Compass size={21}/><span>Retos</span></button>
+    <button type="button" className={screen==='map'?'active':''} onClick={()=>nav('map')}><Map size={21}/><span>Mapa</span></button>
+    <button type="button" className={screen==='album'?'active':''} onClick={()=>nav('album')}><Images size={21}/><span>Álbum</span></button>
+  </nav>
+  {selectedChallenge&&<ChallengeDetail challenge={selectedChallenge} completed={!!selectedCompletion} memory={selectedMemory} onComplete={handleComplete} onReplace={handleReplace} onClose={()=>setSelectedChallenge(null)}/>}
+  {savedConfirmation&&<UploadSuccess memory={savedConfirmation} onView={viewSavedMemory} onContinue={continueAdding}/>}
+  {addMenuOpen&&<AddMenu onClose={()=>setAddMenuOpen(false)} onAction={runAddAction} demoLoaded={state.memories.some(memory=>memory.demo)} demoBusy={demoBusy} demoError={demoError} onDemo={()=>void toggleDemoData()}/>}
+  {collectionComposerOpen&&<CollectionComposer onClose={()=>setCollectionComposerOpen(false)} onSave={saveCollection}/>}
+  {viewingMemory&&<MemoryViewer key={viewingMemory.id} memory={viewingMemory} memories={state.memories} collections={state.collections} selectedCollectionIds={linkedCollectionIds} onReplace={handleReplace} onCollections={ids=>void handleCollections(ids)} challenge={linkedChallenge} onClose={()=>setViewingMemory(null)} onChange={memory=>void handleMemoryChange(memory)} onUnlink={()=>void unlinkMemory()}/>}
+  </div>
+}
+
+export default App
+

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.tsbuildinfo
+outputs/
+work/*.log
+work/*.txt
+public/images/approved-reference-board.png
