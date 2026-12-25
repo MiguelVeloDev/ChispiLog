@@ -369,8 +369,9 @@ function loadCountryBoundaries(): Promise<CountryBoundary[]> {
       if (!response.ok) throw new Error('No se pudieron cargar los límites de países.')
       const geojson = await response.json() as CountryGeoJson
       return (geojson.features ?? []).flatMap(feature => {
-        const code = feature.properties?.['ISO3166-1-Alpha-2']?.toLowerCase()
         const name = feature.properties?.name
+        const iso = feature.properties?.['ISO3166-1-Alpha-2']?.toLowerCase()
+        const code = iso && /^[a-z]{2}$/.test(iso) ? iso : name && countryFlagCode(name)
         const geometry = feature.geometry
         if (!code || !/^[a-z]{2}$/.test(code) || !name || !geometry) return []
         const polygons: CountryPosition[][][] = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
@@ -395,7 +396,7 @@ function pointInCountryRing(longitude: number, latitude: number, ring: CountryPo
 }
 function countryBoundaryAt(memory: Memory, boundaries: CountryBoundary[]): CountryBoundary | undefined {
   const latitude = memory.latitude
-  const longitude = memory.longitude
+  const longitude = memory.longitude === null ? null : wrapLongitude(memory.longitude)
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude === null || longitude === null) return undefined
   return boundaries.find(boundary => {
     const [west, south, east, north] = boundary.bounds
@@ -422,7 +423,8 @@ function countryFromMemory(memory: Memory): string | undefined {
   const normalized = normalizePlace(candidate)
   const canonical = COUNTRY_ALIASES[normalized] || candidate
   const lookup = COUNTRY_LOOKUP.get(normalizePlace(canonical))
-  return lookup?.country || (parts.length > 1 ? candidate : undefined)
+  const code = countryFlagCode(canonical)
+  return lookup?.country || (code ? canonical : COUNTRY_NAME_BY_FLAG_CODE.get(normalized)) || (parts.length > 1 ? candidate : undefined)
 }
 function continentFromMemory(memory: Memory): string | undefined {
   if (Number.isFinite(memory.latitude) && Number.isFinite(memory.longitude) && memory.latitude !== null && memory.longitude !== null) {
@@ -954,10 +956,14 @@ function coordinateToWorld(latitude: number, longitude: number, zoom: number): {
   return { x: (longitude + 180) / 360 * scale, y: (1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * scale }
 }
 
+function wrapLongitude(value: number) {
+  return value >= -180 && value <= 180 ? value : ((value + 180) % 360 + 360) % 360 - 180
+}
+
 function worldToCoordinate(x: number, y: number, zoom: number): { latitude: number; longitude: number } {
   const scale = MAP_TILE_SIZE * 2 ** zoom
   const n = Math.PI - 2 * Math.PI * y / scale
-  return { latitude: Math.atan(Math.sinh(n)) * 180 / Math.PI, longitude: x / scale * 360 - 180 }
+  return { latitude: Math.atan(Math.sinh(n)) * 180 / Math.PI, longitude: wrapLongitude(x / scale * 360 - 180) }
 }
 
 function fitMapToPlaces(places: MapPlaceGroup[], width: number, height: number): MapViewState {
@@ -1208,32 +1214,32 @@ function App() {
   useEffect(() => {
     if (startupState !== 'ready') return
     const previous = previousAchievementState.current
-    if (!previous) return
+    if (!previous) {
+      previousAchievementState.current = state
+      return
+    }
     let active = true
     void (async () => {
       const needsBoundaries = [...previous.memories, ...state.memories].some(memory => Number.isFinite(memory.latitude) && Number.isFinite(memory.longitude))
-      const boundaries = needsBoundaries ? await loadCountryBoundaries() : []
+      const boundaries = needsBoundaries ? await loadCountryBoundaries().catch(() => []) : []
       const before = unlockedAchievementSnapshot(previous, boundaries)
       const after = unlockedAchievementSnapshot(state, boundaries)
       const newlyUnlocked = [...after].filter(([id]) => !before.has(id))
-      if (active) previousAchievementState.current = state
-      if (active && newlyUnlocked.length) setAchievementNotices(current => {
-        const queued = new Set(current.map(notice => notice.achievement.title))
-        const additions = newlyUnlocked.map(([, achievement]) => achievement).filter(achievement => !queued.has(achievement.title)).map(achievement => {
-          queued.add(achievement.title)
-          achievementNoticeSequence.current += 1
-          return { achievement, sequence: achievementNoticeSequence.current }
-        })
-        return additions.length ? [...current, ...additions] : current
-      })
-    })().catch(() => undefined)
+      if (!active) return
+      previousAchievementState.current = state
+      const additions = newlyUnlocked.map(([, achievement]) => ({
+        achievement, sequence: ++achievementNoticeSequence.current,
+      }))
+      if (additions.length) setAchievementNotices(current => [...current, ...additions])
+    })()
     return () => { active = false }
   }, [state, startupState])
+  const currentNotice = achievementNotices[0]
   useEffect(() => {
-    if (!achievementNotices.length) return
+    if (!currentNotice) return
     const timer = window.setTimeout(() => setAchievementNotices(current => current.slice(1)), 3000)
     return () => window.clearTimeout(timer)
-  }, [achievementNotices])
+  }, [currentNotice])
   useEffect(() => { if (startupState === 'ready' && !tutorialCompleted) setTutorialOpen(true) }, [startupState, tutorialCompleted])
   useEffect(() => {
     document.documentElement.dataset.theme = darkMode ? 'dark' : 'light'
