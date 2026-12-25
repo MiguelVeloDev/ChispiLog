@@ -2,7 +2,7 @@
 import exifr from 'exifr'
 import type { TouchEvent as ReactTouchEvent } from 'react'
 import {
-  CalendarDays, Camera, Check, ChevronRight, Circle, Compass, Download, Upload, Share2, GraduationCap,
+  CalendarDays, Camera, Check, ChevronLeft, ChevronRight, Circle, Compass, Download, Upload, Share2, GraduationCap,
   Home, Images, Map, MapPin, Search, X, Target, BookOpen, Pencil, MoreHorizontal, Heart, Shuffle,
   Plane, TreePine, Dog, Building2, Palette, LockKeyhole, UsersRound, Film, FolderOpen,
 } from 'lucide-react'
@@ -264,7 +264,7 @@ function ChallengesScreen({ state, onOpenChallenge }: { state: StoredState; onOp
 
   return (
     <div className="challenges-screen">
-      <header className="retos-header"><h1>Retos</h1><div className="retos-header-actions">{pendingChallenges.length > 0 && <button className="surprise-button" type="button" aria-label="Sugerir un reto pendiente" title="Reto sorpresa" onClick={suggestRandomChallenge}><Shuffle size={18}/></button>}<button type="button" aria-label={searchOpen ? 'Cerrar búsqueda' : 'Buscar reto'} onClick={() => { setSearchOpen(open => !open); if (searchOpen) setQuery('') }}><Search size={23} strokeWidth={1.8}/></button></div></header>
+      <header className="retos-header"><h1>Retos</h1><div className="retos-header-actions">{pendingChallenges.length > 0 && <button className="surprise-button" type="button" aria-label="Reto al azar" title="Reto al azar" onClick={suggestRandomChallenge}><Shuffle size={17}/><span>Reto al azar</span></button>}<button type="button" aria-label={searchOpen ? 'Cerrar búsqueda' : 'Buscar reto'} onClick={() => { setSearchOpen(open => !open); if (searchOpen) setQuery('') }}><Search size={23} strokeWidth={1.8}/></button></div></header>
       {searchOpen&&<label className="challenge-search"><Search size={19} strokeWidth={1.8} /><input autoFocus type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar reto" aria-label="Buscar reto por nombre" />{query && <button type="button" aria-label="Borrar búsqueda" onClick={() => setQuery('')}><X size={15} /></button>}</label>}
       <div className="challenge-filters" role="tablist" aria-label="Filtrar retos">
         <button type="button" role="tab" aria-selected={filter === 'all'} className={filter === 'all' ? 'selected' : ''} onClick={() => setFilter('all')}>Todos <span>{counts.all}</span></button>
@@ -299,6 +299,7 @@ function ChallengesScreen({ state, onOpenChallenge }: { state: StoredState; onOp
 }
 
 function LearnScreen() {
+  const [panel, setPanel] = useState<'home' | 'courses' | 'videos' | 'files' | 'photos'>('home')
   const examplePosts = [
     'https://www.instagram.com/p/C3h_jjTi5r6/',
     'https://www.instagram.com/p/DTFvDTlCcO6/?img_index=6',
@@ -326,34 +327,22 @@ function LearnScreen() {
     script.async = true
     script.onload = processEmbeds
     document.body.appendChild(script)
-  }, [])
+  }, [panel])
   const sections = [
-    { title: 'Cursos', Icon: GraduationCap },
-    { title: 'Videos', Icon: Film },
-    { title: 'Archivos', Icon: FolderOpen, href: `${import.meta.env.BASE_URL}learn/Fotografia-desde-cero-Kike-Arnaiz.pdf` },
-    { title: 'Ejemplos fotos', Icon: Images, href: '#learn-examples' },
+    { title: 'Cursos', detail: 'Aprende a sacar más de tu cámara', Icon: GraduationCap, panel: 'courses' as const },
+    { title: 'Vídeos', detail: 'Guías para inspirarte', Icon: Film, panel: 'videos' as const },
+    { title: 'Archivos', detail: 'Guías y material descargable', Icon: FolderOpen, panel: 'files' as const },
+    { title: 'Fotos', detail: 'Ideas de la comunidad', Icon: Images, panel: 'photos' as const },
   ]
+  const panelTitle = { home: 'Aprende', courses: 'Cursos', videos: 'Vídeos', files: 'Archivos', photos: 'Fotos' }[panel]
   return <div className="learn-screen">
-    <header className="page-header"><div><h1>Aprende</h1></div></header>
-    <section className="learn-video-section" aria-labelledby="learn-camera-title">
-      <h2 id="learn-camera-title">Sobre tu cámara</h2>
-      <div className="learn-video-embed">
-        <iframe src="https://www.instagram.com/p/CuLcoiQui5J/embed/" title="Vídeo de Instagram sobre la cámara" loading="lazy" allowFullScreen />
-      </div>
-    </section>
-    <div className="learn-grid" aria-label="Recursos de aprendizaje">
-      {sections.map(({ title, Icon, href }) => href
-        ? <a className="learn-tile" key={title} href={href} target={href.startsWith('#') ? undefined : '_blank'} rel={href.startsWith('#') ? undefined : 'noreferrer'} aria-label={title === 'Archivos' ? `${title}: abrir Fotografía desde cero` : `Ver ${title.toLowerCase()}`}><div aria-hidden="true"><Icon size={27} strokeWidth={1.8}/></div><strong>{title}</strong></a>
-        : <article className="learn-tile" key={title} aria-label={title}><div aria-hidden="true"><Icon size={27} strokeWidth={1.8}/></div><strong>{title}</strong></article>
-      )}
-    </div>
-    <section className="learn-examples-section" id="learn-examples" aria-labelledby="learn-examples-title">
-      <h2 id="learn-examples-title">Ejemplos fotos</h2>
-      <p>Inspiración fotográfica de la comunidad.</p>
-      <div className="learn-examples-list">
-        {examplePosts.map((url) => <blockquote className="instagram-media learn-instagram-post" key={url} data-instgrm-permalink={url} data-instgrm-version="14"><a href={url} target="_blank" rel="noreferrer">Ver publicación en Instagram</a></blockquote>)}
-      </div>
-    </section>
+    <header className="page-header learn-page-header"><div><h1>{panelTitle}</h1></div>{panel !== 'home' && <button type="button" className="learn-back-button" onClick={() => setPanel('home')}><ChevronLeft size={17}/> Aprende</button>}</header>
+    {panel === 'home' && <div className="learn-grid" aria-label="Recursos de aprendizaje">
+      {sections.map(({ title, detail, Icon, panel: destination }, index) => <button className={`learn-tile learn-tile-${index + 1}`} type="button" key={title} onClick={() => setPanel(destination)}><span className="learn-tile-icon" aria-hidden="true"><Icon size={23} strokeWidth={1.8}/></span><strong>{title}</strong><small>{detail}</small><ChevronRight className="learn-tile-arrow" size={17}/></button>)}
+    </div>}
+    {(panel === 'courses' || panel === 'videos') && <section className="learn-video-section" aria-labelledby="learn-camera-title"><h2 id="learn-camera-title">Sobre tu cámara</h2><p className="learn-video-caption">Una guía visual para conocerla mejor.</p><div className="learn-video-embed"><iframe src="https://www.instagram.com/p/CuLcoiQui5J/embed/" title="Vídeo de Instagram sobre la cámara" loading="lazy" allowFullScreen /></div></section>}
+    {panel === 'files' && <section className="learn-resource-list" aria-label="Archivos disponibles"><p>Guías y recursos para aprender fotografía.</p><a href={`${import.meta.env.BASE_URL}learn/Fotografia-desde-cero-Kike-Arnaiz.pdf`} target="_blank" rel="noreferrer"><span className="learn-file-icon"><FolderOpen size={19}/></span><span><strong>Fotografía desde cero</strong><small>PDF · Kike Arnaiz</small></span><ChevronRight size={18}/></a></section>}
+    {panel === 'photos' && <section className="learn-examples-section" aria-labelledby="learn-examples-title"><p>Inspiración fotográfica de la comunidad.</p><div className="learn-examples-list">{examplePosts.map((url) => <blockquote className="instagram-media learn-instagram-post" key={url} data-instgrm-permalink={url} data-instgrm-version="14"><a href={url} target="_blank" rel="noreferrer">Ver publicación en Instagram</a></blockquote>)}</div></section>}
   </div>
 }
 
@@ -489,10 +478,10 @@ function AddMemoryScreen({ state, onSaved }: { state: StoredState; onSaved: (mem
 }
 
 function AlbumMemoryGrid({ memories, onOpen, grouped }: { memories: Memory[]; onOpen: (memory: Memory) => void; grouped: boolean }) {
-  if (!grouped) return <div className="album-grid">{memories.map(memory=><button type="button" key={memory.id} onClick={()=>onOpen(memory)}><PhotoMemory memory={memory} label={memory.title||'Recuerdo'}/><span>{memory.title||'Recuerdo'}</span></button>)}</div>
+  if (!grouped) return <div className="album-grid">{memories.map(memory=><button type="button" key={memory.id} onClick={()=>onOpen(memory)}><PhotoMemory memory={memory} label={memory.title||'Recuerdo'}/><span>{memory.title||'Recuerdo'}</span><small>{new Date(memory.capturedAt||memory.createdAt).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}</small></button>)}</div>
   const groups=new globalThis.Map<string,Memory[]>()
   memories.forEach(memory=>{const year=(memory.capturedAt||memory.createdAt).slice(0,4);groups.set(year,[...(groups.get(year)||[]),memory])})
-  return <div className="album-year-groups">{[...groups].map(([group,members])=><section key={group}><h2>{group}<small>{members.length} {members.length===1?'recuerdo':'recuerdos'}</small></h2><div className="album-grid">{members.map(memory=><button type="button" key={memory.id} onClick={()=>onOpen(memory)}><PhotoMemory memory={memory} label={memory.title||'Recuerdo'}/><span>{memory.title||'Recuerdo'}</span></button>)}</div></section>)}</div>
+  return <div className="album-year-groups">{[...groups].map(([group,members])=><section key={group}><h2>{group}<small>{members.length} {members.length===1?'recuerdo':'recuerdos'}</small></h2><div className="album-grid">{members.map(memory=><button type="button" key={memory.id} onClick={()=>onOpen(memory)}><PhotoMemory memory={memory} label={memory.title||'Recuerdo'}/><span>{memory.title||'Recuerdo'}</span><small>{new Date(memory.capturedAt||memory.createdAt).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}</small></button>)}</div></section>)}</div>
 }
 
 function localDateKey(value: string): string {
@@ -596,7 +585,8 @@ function MemoryViewer({ memory, memories, collections, selectedCollectionIds, ch
   return <div className="viewer-backdrop" onClick={onClose}><section className="memory-viewer" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><button type="button" className="viewer-photo-button" aria-label="Cerrar foto" onClick={onClose}><PhotoMemory memory={memory} label={memory.title||'Recuerdo'}/></button><button className="viewer-close" onClick={onClose} aria-label="Cerrar"><X/></button><div className="viewer-actions"><button onClick={()=>{setActionError('');void share()}} aria-label="Compartir"><Share2 size={20}/></button><button onClick={()=>onChange({...memory,favorite:!memory.favorite})} aria-label={memory.favorite?'Quitar de favoritas':'Marcar favorita'}><Heart size={20} fill={memory.favorite?'currentColor':'none'}/></button><div className="viewer-menu-wrap"><button className="viewer-menu-trigger" aria-label="Más opciones" aria-expanded={menuOpen} onClick={()=>setMenuOpen(open=>!open)}><MoreHorizontal size={22}/></button>{menuOpen&&<div className="viewer-menu" role="menu"><button role="menuitem" onClick={()=>{setEditing(true);setMenuOpen(false)}}>Editar detalles</button><button role="menuitem" disabled={replaceBusy} onClick={()=>{setMenuOpen(false);replaceInput.current?.click()}}>{replaceBusy?'Guardando foto…':'Sustituir fotografía'}</button>{challenge&&<button role="menuitem" onClick={()=>{setMenuOpen(false);onUnlink()}}>Desvincular del reto</button>}</div>}</div><input ref={replaceInput} className="visually-hidden" type="file" accept="image/*" onChange={async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;setReplaceBusy(true);setActionError('');try{await onReplace(memory.id,file)}catch{setActionError('No se pudo sustituir la foto. Comprueba que sea una imagen y haya espacio disponible.')}finally{setReplaceBusy(false)}}}/></div>
     {actionError&&<p className="viewer-action-error" role="alert">{actionError}</p>}
     {editing?<div className="viewer-edit"><label className="field-label">Fecha<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label className="field-label">Título<input value={title} onChange={e=>setTitle(e.target.value)}/></label><label className="field-label">Descripción<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)}/></label><label className="field-label">Ubicación<input value={location} onChange={e=>setLocation(e.target.value)}/></label>{collections.length>0&&<fieldset className="collection-field"><legend>Colecciones</legend>{collections.map(c=><label key={c.id}><input type="checkbox" checked={checkedCollectionIds.includes(c.id)} onChange={e=>void updateCollections(c.id,e.target.checked)}/>{c.name}</label>)}</fieldset>}<button className="complete-challenge-button" onClick={()=>{onChange({...memory,title,description,locationName:location||null,capturedAt:date?new Date(`${date}T12:00:00`).toISOString():null});setEditing(false)}}>Guardar cambios</button></div>:<div className="viewer-info"><h2>{memory.title||'Recuerdo'}</h2><p>{new Date(memory.capturedAt||memory.createdAt).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}</p>{memory.locationName&&<p><MapPin size={16}/> {memory.locationName}</p>}{memory.description&&<p>{memory.description}</p>}{challenge&&<p className="viewer-challenge">Reto {String(challenge.number).padStart(2,'0')} · {challenge.title}</p>}</div>}
-    <div className="viewer-nav"><button disabled={index>=memories.length-1} onClick={()=>onChange(memories[index+1])}>Anterior</button><button disabled={index<=0} onClick={()=>onChange(memories[index-1])}>Siguiente</button></div></section></div>
+    {index < memories.length - 1 && <button type="button" className="viewer-photo-arrow viewer-photo-arrow-left" aria-label="Foto anterior" onClick={()=>onChange(memories[index+1])}><ChevronLeft size={25}/></button>}{index > 0 && <button type="button" className="viewer-photo-arrow viewer-photo-arrow-right" aria-label="Foto siguiente" onClick={()=>onChange(memories[index-1])}><ChevronRight size={25}/></button>}
+  </section></div>
 }
 
 type MapPlaceGroup = { key: string; latitude: number; longitude: number; label: string; memories: Memory[] }

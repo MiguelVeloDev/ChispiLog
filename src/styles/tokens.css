@@ -1044,6 +1044,60 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
 
+/* A quieter, native-feeling system across the app. */
+:root { --display-font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif; --body-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif; }
+body,h1,h2,h3,button,input,textarea,select { font-family:var(--body-font); }
+h1,h2,h3,.wordmark,.challenge-card-caption,.section-heading h2 { font-family:var(--display-font); }
+.app-shell button,.app-shell input,.app-shell textarea,.app-shell select { border-radius:5px!important; }
+.app-shell .challenge-card-photo,.app-shell .challenge-photo,.app-shell .recent-memory .memory-image { border-radius:4px!important; }
+.app-shell .viewer-photo-arrow { border-radius:50%!important; }
+
+.learn-page-header { margin-bottom:18px; }
+.learn-page-header .learn-back-button { min-height:36px; display:inline-flex; align-items:center; gap:4px; padding:0 10px; border:1px solid var(--line); color:#454b52; background:var(--surface); font-size:12px; font-weight:600; }
+.learn-grid { gap:11px; margin-top:2px; }
+.learn-tile { aspect-ratio:1.12/1; align-items:flex-start; justify-content:flex-end; gap:5px; padding:15px; border:1px solid #e4e6e8; border-radius:5px!important; color:#363c43; background:#fff; box-shadow:0 2px 6px rgba(29,36,43,.035); text-align:left; }
+.learn-tile:hover { border-color:#cdd5d9; background:#fbfcfc; }
+.learn-tile-icon { position:absolute; top:14px; left:14px; width:39px; height:39px; display:grid; place-items:center; border-radius:5px; color:#4f7772; background:#eef4f2; }
+.learn-tile-2 .learn-tile-icon { color:#6b6b8a; background:#f0f0f6; }
+.learn-tile-3 .learn-tile-icon { color:#92734a; background:#f7f2e9; }
+.learn-tile-4 .learn-tile-icon { color:#8b675f; background:#f6eeeb; }
+.learn-tile > strong { color:#22282d; font-family:var(--body-font); font-size:16px; font-weight:650; letter-spacing:-.025em; }
+.learn-tile > small { max-width:190px; color:#818991; font-size:11px; line-height:1.35; }
+.learn-tile-arrow { position:absolute; right:12px; bottom:14px; color:#9aa2a8; }
+.learn-video-section { margin:2px 0 22px; }
+.learn-video-section h2 { margin-bottom:4px; color:#3f8174; font-family:var(--display-font); font-size:22px; font-weight:650; letter-spacing:-.035em; }
+.learn-video-caption { margin:0 0 12px; color:var(--muted); font-size:13px; }
+.learn-video-embed { width:100%; max-width:460px; min-height:0; aspect-ratio:3/5; margin:0 auto; border-radius:5px; background:#111; }
+.learn-video-embed iframe { display:block; }
+.learn-examples-section { margin:0; }
+.learn-examples-list { gap:16px; }
+.learn-instagram-post { border-radius:4px!important; }
+.learn-resource-list > p { margin:0 0 10px; color:var(--muted); font-size:13px; }
+.learn-resource-list > a { min-height:72px; display:flex; align-items:center; gap:12px; padding:11px 12px; border:1px solid var(--line); border-radius:5px; color:var(--ink); background:var(--surface); text-decoration:none; }
+.learn-resource-list > a > span:nth-child(2) { display:flex; flex:1; flex-direction:column; gap:4px; }
+.learn-resource-list strong { font-size:14px; font-weight:620; }
+.learn-resource-list small { color:var(--muted); font-size:11px; }
+.learn-file-icon { width:38px; height:38px; display:grid; place-items:center; color:#55766d; background:#edf3f0; }
+.learn-resource-list > a > svg { color:#87918f; }
+
+.album-grid { display:flex; flex-direction:column; align-items:center; gap:18px; }
+.album-grid > button { width:100%; max-width:520px; padding:9px 9px 13px; border:1px solid #e7e5e0; border-radius:4px!important; color:#252a2d; background:#fff; box-shadow:0 3px 11px rgba(25,31,34,.08); }
+.album-grid .memory-image { display:block; width:100%; aspect-ratio:4/5; border-radius:0!important; object-fit:cover; background:#e9e9e7; }
+.album-grid button > span { margin:11px 4px 2px; font-size:14px; font-weight:620; white-space:normal; }
+.album-grid button > small { display:block; margin:0 4px; color:#8a9196; font-size:11px; text-align:left; }
+.album-year-groups { display:flex; flex-direction:column; gap:22px; }
+.album-year-groups section > h2 { margin:0 0 10px; font-family:var(--display-font); }
+.collection-heading button,.album-tabs button,.album-add-button,.album-calendar-button { border-radius:5px!important; }
+
+.viewer-photo-arrow { position:absolute; z-index:4; top:min(33dvh,340px); width:40px; height:40px; display:grid; place-items:center; padding:0; border:1px solid rgba(255,255,255,.28); color:white; background:rgba(22,22,22,.48); backdrop-filter:blur(8px); transform:translateY(-50%); }
+.viewer-photo-arrow-left { left:12px; }
+.viewer-photo-arrow-right { right:12px; }
+.viewer-nav { display:none; }
+.challenge-groups { gap:31px; }
+.challenge-category-section { padding-bottom:1px; }
+.challenges-screen .surprise-button { width:auto!important; min-width:118px; display:flex; align-items:center; justify-content:center; gap:7px; padding:0 10px; border-radius:5px!important; font-size:11px; font-weight:620; white-space:nowrap; }
+.challenges-screen .challenge-filters button { border-radius:5px!important; }
+
 /* Retos: cuadrícula compacta, con títulos integrados en cada foto. */
 .app-shell:has(.challenges-screen) .app-content { padding-right:14px; padding-left:14px; }
 .challenges-screen .retos-header { min-height:42px; margin:0 1px 11px; }
