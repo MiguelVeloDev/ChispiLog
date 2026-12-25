@@ -1,4 +1,5 @@
 ﻿import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import exifr from 'exifr'
 import {
   Bell, CalendarDays, Camera, Check, ChevronRight, Circle, Compass, Download, Upload, Share2,
   Home, Images, Map, MapPin, Search, X, Target, BookOpen, Pencil, MoreHorizontal, Heart, Shuffle,
@@ -279,6 +280,7 @@ function AddMemoryScreen({ state, onSaved }: { state: StoredState; onSaved: (mem
   const [date, setDate] = useState(localDateInput)
   const [location, setLocation] = useState('')
   const [coords, setCoords] = useState<{latitude:number;longitude:number}>()
+  const [gpsStatus, setGpsStatus] = useState<'idle'|'reading'|'found'|'missing'>('idle')
   const [manualLatitude, setManualLatitude] = useState('')
   const [manualLongitude, setManualLongitude] = useState('')
   const [challengeId, setChallengeId] = useState('')
@@ -286,6 +288,16 @@ function AddMemoryScreen({ state, onSaved }: { state: StoredState; onSaved: (mem
   const [busy, setBusy] = useState(false)
   const [locating, setLocating] = useState(false)
   const [error, setError] = useState('')
+  const chooseFile = async (selected?: File) => {
+    if (!selected) return
+    setFile(selected); setError(''); setManualLatitude(''); setManualLongitude(''); setCoords(undefined); setGpsStatus('reading')
+    try {
+      const gps = await exifr.gps(selected)
+      if (gps && Number.isFinite(gps.latitude) && Number.isFinite(gps.longitude)) {
+        setCoords({ latitude: gps.latitude, longitude: gps.longitude }); setGpsStatus('found')
+      } else setGpsStatus('missing')
+    } catch { setGpsStatus('missing') }
+  }
   useEffect(() => { if (!file) { setPreview(''); return } const url = URL.createObjectURL(file); setPreview(url); return () => URL.revokeObjectURL(url) }, [file])
   const chooseExample = async (challenge: Challenge) => {
     setError('')
@@ -323,17 +335,18 @@ function AddMemoryScreen({ state, onSaved }: { state: StoredState; onSaved: (mem
   return <div className="form-screen"><header className="page-header"><div><h1>{file ? 'Detalles' : 'Añadir recuerdo'}</h1></div></header>
     {!file ? <section className="photo-selection">
       <div className="source-switch" role="tablist" aria-label="Origen de la foto"><button type="button" role="tab" aria-selected={!cameraMode} className={!cameraMode?'selected':''} onClick={()=>setCameraMode(false)}>Galería</button><button type="button" role="tab" aria-selected={cameraMode} className={cameraMode?'selected':''} onClick={()=>setCameraMode(true)}>Cámara</button></div>
-      <input ref={pickerRef} className="visually-hidden" type="file" accept="image/*" capture={cameraMode?'environment':undefined} onChange={event=>{const selected=event.currentTarget.files?.[0];event.currentTarget.value='';if(selected)setFile(selected)}}/>
+      <input ref={pickerRef} className="visually-hidden" type="file" accept="image/*" capture={cameraMode?'environment':undefined} onChange={event=>{const selected=event.currentTarget.files?.[0];event.currentTarget.value='';void chooseFile(selected)}}/>
       <button className="photo-picker" type="button" onClick={()=>pickerRef.current?.click()}><Camera size={24}/><strong>{cameraMode?'Abrir cámara':'Elegir fotografía'}</strong><span>{cameraMode?'Haz una foto para este recuerdo':'Selecciona una foto de tu móvil'}</span></button>
       <div className="demo-picker-heading"><h2>O prueba con una foto</h2><span>Ejemplos</span></div>
       <div className="demo-photo-grid">{CHALLENGE_CATALOG.slice(0,6).map(challenge=><button type="button" key={challenge.id} onClick={()=>void chooseExample(challenge)} aria-label={`Usar ejemplo: ${challenge.title}`}><ChallengePhoto challenge={challenge}/><span>{challenge.title}</span></button>)}</div>
       {error&&<p className="detail-error" role="alert">{error}</p>}
     </section> : <>
-      <div className="photo-edit-tools"><button type="button" onClick={()=>setRotation(value=>(value+90)%360)}>Girar</button><button type="button" className={squareCrop?'selected':''} onClick={()=>setSquareCrop(value=>!value)}>{squareCrop?'Recorte cuadrado':'Recortar'}</button><button type="button" onClick={()=>pickerRef.current?.click()}>Cambiar foto</button><input ref={pickerRef} className="visually-hidden" type="file" accept="image/*" onChange={event=>{const selected=event.currentTarget.files?.[0];event.currentTarget.value='';if(selected)setFile(selected)}}/></div>
+      <div className="photo-edit-tools"><button type="button" onClick={()=>setRotation(value=>(value+90)%360)}>Girar</button><button type="button" className={squareCrop?'selected':''} onClick={()=>setSquareCrop(value=>!value)}>{squareCrop?'Recorte cuadrado':'Recortar'}</button><button type="button" onClick={()=>pickerRef.current?.click()}>Cambiar foto</button><input ref={pickerRef} className="visually-hidden" type="file" accept="image/*" onChange={event=>{const selected=event.currentTarget.files?.[0];event.currentTarget.value='';void chooseFile(selected)}}/></div>
       <div className="add-preview-button"><img style={{transform:`rotate(${rotation}deg)`,objectFit:squareCrop?'cover':'contain'}} src={preview} alt="Vista previa de la fotografía"/></div>
       <label className="field-label">Título<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Un recuerdo especial" maxLength={100}/></label>
       <label className="field-label">Descripción<textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="¿Qué quieres recordar?" rows={3}/></label>
       <div className="field-row"><label className="field-label">Fecha<input type="date" value={date} onChange={(e) => setDate(e.target.value)}/></label><label className="field-label">Ubicación<input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Opcional"/></label></div>
+      <section className="location-picker-section"><div className="location-picker-heading"><MapPin size={18}/><div><strong>{gpsStatus==='reading'?'Leyendo ubicación de la foto…':gpsStatus==='found'?'Ubicación de la foto detectada':coords?'Chincheta colocada':'Elige dónde se tomó'}</strong><span>{gpsStatus==='found'?'Hemos usado las coordenadas GPS guardadas en la foto. Puedes mover el mapa para corregirlas.':'Arrastra y amplía el mapa; toca el lugar para poner la chincheta roja.'}</span></div></div><OpenStreetMapView places={[]} initialCoords={coords} selectedKey={coords?'picked':undefined} onSelect={()=>undefined} onMapPick={(point)=>{setCoords(point);setManualLatitude('');setManualLongitude('');setGpsStatus('missing')}}/>{coords&&<small className="picked-coordinate">{coords.latitude.toFixed(5)}, {coords.longitude.toFixed(5)}</small>}</section>
       <button type="button" className="location-button" disabled={locating} onClick={useCurrentLocation}><MapPin size={17}/>{locating?'Buscando ubicación…':coords?'Ubicación actual añadida':'Usar ubicación actual (opcional)'}</button>
       <details className="manual-coordinates"><summary>Introducir coordenadas manuales</summary><div className="field-row"><label className="field-label">Latitud<input inputMode="decimal" value={manualLatitude} onChange={(event)=>setManualLatitude(event.target.value)} placeholder="36,75" /></label><label className="field-label">Longitud<input inputMode="decimal" value={manualLongitude} onChange={(event)=>setManualLongitude(event.target.value)} placeholder="−2,13" /></label></div><p>Se guardan solo en este dispositivo.</p></details>
       <label className="field-label">Vincular a reto<select value={challengeId} onChange={(e) => setChallengeId(e.target.value)}><option value="">Recuerdo libre</option>{state.challenges.filter(c => !state.completions.some(x => x.challengeId === c.id)).map(c => <option value={c.id} key={c.id}>{String(c.number).padStart(2,'0')} · {c.title}</option>)}</select></label>
@@ -471,7 +484,7 @@ function worldToCoordinate(x: number, y: number, zoom: number): { latitude: numb
 }
 
 function fitMapToPlaces(places: MapPlaceGroup[], width: number, height: number): MapViewState {
-  if (!places.length) return { latitude: 20, longitude: 0, zoom: 2 }
+  if (!places.length) return { latitude: 40.4168, longitude: -3.7038, zoom: 5 }
   for (let zoom = 16; zoom >= 2; zoom -= 1) {
     const points = places.map((place) => coordinateToWorld(place.latitude, place.longitude, zoom))
     const xs = points.map((point) => point.x)
@@ -486,9 +499,10 @@ function fitMapToPlaces(places: MapPlaceGroup[], width: number, height: number):
   return { latitude: places[0].latitude, longitude: places[0].longitude, zoom: 2 }
 }
 
-function OpenStreetMapView({ places, selectedKey, onSelect }: { places: MapPlaceGroup[]; selectedKey?: string; onSelect: (key: string) => void }) {
+function OpenStreetMapView({ places, selectedKey, onSelect, onMapPick, initialCoords }: { places: MapPlaceGroup[]; selectedKey?: string; onSelect: (key: string) => void; onMapPick?: (point: { latitude: number; longitude: number }) => void; initialCoords?: { latitude: number; longitude: number } }) {
   const mapRef = useRef<HTMLDivElement>(null)
-  const dragRef = useRef<{ x: number; y: number; worldX: number; worldY: number } | null>(null)
+  const dragRef = useRef<{ x: number; y: number; worldX: number; worldY: number; moved: boolean } | null>(null)
+  const skipClickRef = useRef(false)
   const [size, setSize] = useState({ width: 340, height: 330 })
   const [view, setView] = useState<MapViewState>(() => fitMapToPlaces(places, 340, 330))
   const placesSignature = places.map((place) => place.key).join('|')
@@ -502,7 +516,11 @@ function OpenStreetMapView({ places, selectedKey, onSelect }: { places: MapPlace
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
-  useEffect(() => { if (places.length) setView(fitMapToPlaces(places, size.width, size.height)) }, [placesSignature, size.width, size.height])
+  useEffect(() => {
+    if (places.length) setView(fitMapToPlaces(places, size.width, size.height))
+    else if (initialCoords) setView({ ...initialCoords, zoom: 13 })
+    else setView(fitMapToPlaces([], size.width, size.height))
+  }, [placesSignature, size.width, size.height, initialCoords?.latitude, initialCoords?.longitude])
 
   const center = coordinateToWorld(view.latitude, view.longitude, view.zoom)
   const tileCount = 2 ** view.zoom
@@ -531,24 +549,32 @@ function OpenStreetMapView({ places, selectedKey, onSelect }: { places: MapPlace
   const startDrag = (event: import('react').PointerEvent<HTMLDivElement>) => {
     if (event.target instanceof Element && event.target.closest('button, a')) return
     const start = coordinateToWorld(view.latitude, view.longitude, view.zoom)
-    dragRef.current = { x: event.clientX, y: event.clientY, worldX: start.x, worldY: start.y }
+    dragRef.current = { x: event.clientX, y: event.clientY, worldX: start.x, worldY: start.y, moved: false }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
   const moveDrag = (event: import('react').PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current
     if (!drag) return
+    if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 6) drag.moved = true
     const location = worldToCoordinate(drag.worldX - (event.clientX - drag.x), drag.worldY - (event.clientY - drag.y), view.zoom)
     setView((current) => ({ ...location, zoom: current.zoom }))
   }
   const zoomBy = (amount: number) => setView((current) => ({ ...current, zoom: Math.max(2, Math.min(17, current.zoom + amount)) }))
+  const pickFromMap = (event: import('react').MouseEvent<HTMLDivElement>) => {
+    if (!onMapPick || skipClickRef.current || (event.target instanceof Element && event.target.closest('button, a'))) { skipClickRef.current = false; return }
+    const rect = event.currentTarget.getBoundingClientRect()
+    const point = worldToCoordinate(center.x + event.clientX - rect.left - size.width / 2, center.y + event.clientY - rect.top - size.height / 2, view.zoom)
+    onMapPick(point)
+  }
 
-  return <div ref={mapRef} className="osm-map-canvas" aria-label="Mapa interactivo de OpenStreetMap" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={() => { dragRef.current = null }} onPointerCancel={() => { dragRef.current = null }}>
+  return <div ref={mapRef} className={`osm-map-canvas ${onMapPick?'is-pickable':''}`} aria-label="Mapa interactivo de OpenStreetMap" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={() => { skipClickRef.current = !!dragRef.current?.moved; dragRef.current = null }} onPointerCancel={() => { dragRef.current = null }} onClick={pickFromMap}>
     {tiles.map((tile) => <img className="osm-tile" key={tile.key} src={`https://tile.openstreetmap.org/${view.zoom}/${tile.x}/${tile.y}.png`} alt="" draggable="false" referrerPolicy="origin" style={{ left: tile.left, top: tile.top }} />)}
     {places.map((place) => {
       const position = markerPosition(place)
       if (position.left < -28 || position.left > size.width + 28 || position.top < -40 || position.top > size.height + 8) return null
       return <button type="button" key={place.key} className={`osm-marker ${selectedKey === place.key ? 'selected' : ''}`} aria-label={`${place.label}, ${place.memories.length} ${place.memories.length === 1 ? 'recuerdo' : 'recuerdos'}`} aria-pressed={selectedKey === place.key} onClick={() => onSelect(place.key)} style={{ left: position.left, top: position.top }}><MapPin size={30} fill="currentColor" strokeWidth={2.2}/>{place.memories.length > 1 && <span>{place.memories.length}</span>}</button>
     })}
+    {onMapPick && initialCoords && <MapPin className="osm-picked-pin" size={38} fill="currentColor" strokeWidth={2.1} aria-label="Chincheta seleccionada" style={{ left: size.width / 2, top: size.height / 2 }} />}
     <div className="osm-map-controls"><button type="button" aria-label="Acercar mapa" onClick={() => zoomBy(1)}>+</button><button type="button" aria-label="Alejar mapa" onClick={() => zoomBy(-1)}>−</button></div>
     <div className="osm-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></div>
   </div>
@@ -580,14 +606,12 @@ function MapScreen({ memories, onOpen, onAdd }: { memories: Memory[]; onOpen: (m
   const namedWithoutCoordinates = visible.filter((memory) => !!memory.locationName?.trim() && (!Number.isFinite(memory.latitude) || !Number.isFinite(memory.longitude)))
   return <div className="map-screen"><header className="page-header"><div><p className="page-eyebrow">LUGARES QUE GUARDAMOS</p><h1>Mapa</h1></div><span className="catalog-total">{visibleLocated.length} <small>recuerdos ubicados</small></span></header>
     <label className="year-select"><span>Año</span><select value={year} onChange={(event) => { setYear(event.target.value); setSelectedKey('') }}><option>Todos</option>{years.map((value) => <option key={value}>{value}</option>)}</select><ChevronRight size={17}/></label>
-    {places.length ? <>
-      <div className="map-summary"><div><strong>{places.length}</strong><span>lugares</span></div><div><strong>{cities.size}</strong><span>ciudades indicadas</span></div><div><strong>{countries.size}</strong><span>países</span></div></div>
-      <OpenStreetMapView places={places} selectedKey={selectedPlace?.key} onSelect={setSelectedKey}/>
-      <p className="map-privacy-note">El mapa carga desde OpenStreetMap con conexión a internet. Al verlo, el servicio recibe la zona que estás consultando.</p>
-      <div className="map-place-details"><div className="map-place-heading"><div><h2>{selectedPlace?.label}</h2><span>{selectedPlace?.memories.length} {selectedPlace?.memories.length === 1 ? 'recuerdo' : 'recuerdos'} en este lugar</span></div><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Avisar de un error</a></div>
-        <div className="map-place-memories">{selectedPlace?.memories.map((memory) => <button type="button" className="map-place-memory" key={memory.id} onClick={() => onOpen(memory)}><PhotoMemory memory={memory} label={memory.title || 'Recuerdo'}/><span><strong>{memory.title || 'Recuerdo'}</strong><small>{new Date(memory.capturedAt || memory.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}</small></span><ChevronRight size={17}/></button>)}</div>
-      </div>
-    </> : <div className="map-placeholder"><Map size={30}/><strong>{located.length ? 'No hay ubicaciones en este año' : 'Aún no hay lugares guardados'}</strong><span>{located.length ? 'Prueba con otro año o añade un recuerdo con ubicación.' : 'Puedes escribir un lugar o guardar las coordenadas al añadir un recuerdo.'}</span><button type="button" onClick={onAdd}>Añadir recuerdo</button></div>}
+    <div className="map-summary"><div><strong>{places.length}</strong><span>lugares</span></div><div><strong>{cities.size}</strong><span>ciudades indicadas</span></div><div><strong>{countries.size}</strong><span>países</span></div></div>
+    <OpenStreetMapView places={places} selectedKey={selectedPlace?.key} onSelect={setSelectedKey}/>
+    <p className="map-privacy-note">El mapa carga desde OpenStreetMap con conexión a internet. Al verlo, el servicio recibe la zona que estás consultando.</p>
+    {selectedPlace ? <div className="map-place-details"><div className="map-place-heading"><div><h2>{selectedPlace.label}</h2><span>{selectedPlace.memories.length} {selectedPlace.memories.length === 1 ? 'recuerdo' : 'recuerdos'} en este lugar</span></div><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Avisar de un error</a></div>
+      <div className="map-place-memories">{selectedPlace.memories.map((memory) => <button type="button" className="map-place-memory" key={memory.id} onClick={() => onOpen(memory)}><PhotoMemory memory={memory} label={memory.title || 'Recuerdo'}/><span><strong>{memory.title || 'Recuerdo'}</strong><small>{new Date(memory.capturedAt || memory.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}</small></span><ChevronRight size={17}/></button>)}</div>
+    </div> : <div className="map-empty-state"><Map size={23}/><div><strong>{located.length ? 'No hay recuerdos ubicados en este año' : 'Tu mapa empieza aquí'}</strong><span>{located.length ? 'Prueba con otro año o añade un recuerdo con chincheta.' : 'Al añadir una foto, toca el mapa para guardar el lugar.'}</span></div><button type="button" onClick={onAdd}>Añadir recuerdo</button></div>}
     {namedWithoutCoordinates.length > 0 && <section className="map-unlocated"><div className="section-heading"><h2>Lugares sin coordenadas</h2><span>{namedWithoutCoordinates.length}</span></div>{namedWithoutCoordinates.map((memory) => <button type="button" key={memory.id} onClick={() => onOpen(memory)}><PhotoMemory memory={memory} label={memory.title || 'Recuerdo'}/><span><strong>{memory.locationName}</strong><small>{memory.title || 'Ver recuerdo'}</small></span><ChevronRight size={17}/></button>)}</section>}
   </div>
 }
