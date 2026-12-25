@@ -1074,3 +1074,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .challenges-screen .challenge-card-number { z-index:2; }
 .challenges-screen .challenge-card-caption { z-index:2; text-shadow:0 1px 5px rgba(0,0,0,.4); }
 .challenges-screen .challenge-card:not(.is-completed) .challenge-card-caption { text-shadow:0 1px 4px rgba(28,27,26,.42); }
+.challenge-category-section { content-visibility:auto; contain-intrinsic-size:auto 2200px; }
+.challenge-category-section:nth-of-type(2) { contain-intrinsic-size:auto 1450px; }
+.challenge-category-section:nth-of-type(3),.challenge-category-section:nth-of-type(4) { contain-intrinsic-size:auto 1000px; }
+.challenge-category-section:nth-of-type(5),.challenge-category-section:nth-of-type(6) { contain-intrinsic-size:auto 1850px; }
+.challenge-category-section:nth-of-type(7) { contain-intrinsic-size:auto 4400px; }
+.challenge-category-section > h2 { display:flex; align-items:center; gap:9px; margin:0 0 10px; font-size:18px; font-weight:820; letter-spacing:-.03em; }
+.challenge-category-section > h2::before { width:5px; height:23px; flex:none; content:""; border-radius:999px; background:var(--category-accent,#98583e); }
+.challenge-category-section:nth-of-type(1) { --category-accent:#a35f42; }
+.challenge-category-section:nth-of-type(2) { --category-accent:#668767; }
+.challenge-category-section:nth-of-type(3) { --category-accent:#c47d54; }
+.challenge-category-section:nth-of-type(4) { --category-accent:#718ca3; }
+.challenge-category-section:nth-of-type(5) { --category-accent:#9a6f9c; }
+.challenge-category-section:nth-of-type(6) { --category-accent:#c99543; }
+.challenge-category-section:nth-of-type(7) { --category-accent:#b46772; }
+.challenges-screen .challenge-status { padding:0; line-height:0; place-items:center; }
+.challenges-screen .challenge-status > svg { display:block; flex:none; transform:translate(.35px,.2px); }
+.challenge-detail { overscroll-behavior:contain; }
+.challenge-detail-grabber { position:absolute; z-index:8; top:8px; left:50%; width:42px; height:5px; border-radius:999px; background:rgba(255,255,255,.82); box-shadow:0 1px 3px rgba(0,0,0,.2); transform:translateX(-50%); touch-action:none; cursor:grab; }
+.challenge-detail[style*="translateY"] { transition:none; }

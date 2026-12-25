@@ -66,12 +66,33 @@ function ChallengeCard({ challenge, completed, memory, onOpen }: { challenge: Ch
 
 function ChallengeDetail({ challenge, completed, memory, onComplete, onReplace, onClose }: { challenge: Challenge; completed: boolean; memory?: Memory; onComplete: (challenge: Challenge, file: File, point: { latitude: number; longitude: number }) => Promise<void>; onReplace: (memoryId: string, file: File, point?: { latitude: number; longitude: number }) => Promise<void>; onClose: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const swipeStartY = useRef<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [pendingPhoto, setPendingPhoto] = useState<File>()
   const [pendingPreview, setPendingPreview] = useState('')
   const [pendingPoint, setPendingPoint] = useState<{ latitude: number; longitude: number }>()
   const [readingGps, setReadingGps] = useState(false)
+  const [swipeDistance, setSwipeDistance] = useState(0)
+  useEffect(() => {
+    const body = document.body
+    const root = document.documentElement
+    const scrollY = window.scrollY
+    const previous = { overflow: body.style.overflow, position: body.style.position, top: body.style.top, width: body.style.width, rootOverflow: root.style.overflow }
+    body.style.overflow = 'hidden'
+    body.style.position = 'fixed'
+    body.style.top = `-${scrollY}px`
+    body.style.width = '100%'
+    root.style.overflow = 'hidden'
+    return () => {
+      body.style.overflow = previous.overflow
+      body.style.position = previous.position
+      body.style.top = previous.top
+      body.style.width = previous.width
+      root.style.overflow = previous.rootOverflow
+      window.scrollTo(0, scrollY)
+    }
+  }, [])
   useEffect(() => { if (!pendingPhoto) { setPendingPreview(''); return } const url = URL.createObjectURL(pendingPhoto); setPendingPreview(url); return () => URL.revokeObjectURL(url) }, [pendingPhoto])
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
@@ -81,7 +102,8 @@ function ChallengeDetail({ challenge, completed, memory, onComplete, onReplace, 
 
   return (
     <div className="dialog-backdrop" role="presentation" onClick={onClose}>
-      <section className="challenge-detail" role="dialog" aria-modal="true" aria-labelledby="challenge-detail-title" onClick={(event) => event.stopPropagation()}>
+      <section className="challenge-detail" style={{ transform: swipeDistance ? `translateY(${swipeDistance}px)` : undefined }} role="dialog" aria-modal="true" aria-labelledby="challenge-detail-title" onClick={(event) => event.stopPropagation()}>
+        <div className="challenge-detail-grabber" aria-label="Desliza hacia abajo para cerrar" onTouchStart={event => { swipeStartY.current = event.touches[0]?.clientY ?? null }} onTouchMove={event => { if (swipeStartY.current !== null) setSwipeDistance(Math.max(0, event.touches[0].clientY - swipeStartY.current)) }} onTouchEnd={() => { const shouldClose = swipeDistance > 90; swipeStartY.current = null; setSwipeDistance(0); if (shouldClose) onClose() }} />
         <button className="detail-close" type="button" aria-label="Cerrar detalle" onClick={onClose}><X size={19} /></button>
         {completed && memory ? <PhotoMemory memory={memory} label={challenge.title} /> : <ChallengePhoto challenge={challenge} className="detail-photo" />}
         <div className="detail-body">
@@ -193,6 +215,8 @@ function ChallengesScreen({ state, onOpenChallenge }: { state: StoredState; onOp
   const [category, setCategory] = useState('Todas')
   const [categoryOpen, setCategoryOpen] = useState(false)
   const completedIds = useMemo(() => new Set(state.completions.map((item) => item.challengeId)), [state.completions])
+  const completionByChallenge = useMemo(() => new globalThis.Map(state.completions.map(completion => [completion.challengeId, completion])), [state.completions])
+  const memoryById = useMemo(() => new globalThis.Map(state.memories.map(memory => [memory.id, memory])), [state.memories])
   const categories = useMemo(() => ['Todas', ...CHALLENGE_GROUPS.map((group) => group.category)], [])
   const completedCount = state.completions.length
   const counts = { all: CHALLENGE_TOTAL, pending: Math.max(0, CHALLENGE_TOTAL - completedCount), completed: completedCount }
@@ -224,8 +248,8 @@ function ChallengesScreen({ state, onOpenChallenge }: { state: StoredState; onOp
         const groupChallenges = shown.filter((challenge) => challenge.category === group.category)
         if (!groupChallenges.length) return null
         return <section className="challenge-category-section" key={group.category}><h2>{group.category}</h2><div className="challenge-grid">{groupChallenges.map((challenge) => {
-          const completion = state.completions.find((item) => item.challengeId === challenge.id)
-          const memory = completion ? state.memories.find((item) => item.id === completion.memoryId) : undefined
+          const completion = completionByChallenge.get(challenge.id)
+          const memory = completion ? memoryById.get(completion.memoryId) : undefined
           return <ChallengeCard key={challenge.id} challenge={challenge} completed={!!completion} memory={memory} onOpen={onOpenChallenge} />
         })}</div></section>
       })}</div> : <div className="no-results"><Search size={24} /><strong>No encontramos retos</strong><span>Prueba otro nombre o categoría.</span></div>}
