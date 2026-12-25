@@ -72,19 +72,22 @@ export async function initializeLocalData(): Promise<{ persistent: boolean | nul
   } else {
     // Keep existing local progress intact while refreshing the bundled challenge artwork.
     const savedById = new Map(savedChallenges.map(challenge => [challenge.id, challenge]))
-    const photoUpdates = CHALLENGE_CATALOG.filter(challenge => savedById.get(challenge.id)?.referenceImage !== challenge.referenceImage)
-    if (photoUpdates.length) {
+    const catalogUpdates = CHALLENGE_CATALOG.filter(challenge => {
+      const saved = savedById.get(challenge.id)
+      return saved && (saved.referenceImage !== challenge.referenceImage || saved.title !== challenge.title)
+    })
+    if (catalogUpdates.length) {
       const db = await openDatabase()
       await new Promise<void>((resolve, reject) => {
         const transaction = db.transaction('challenges', 'readwrite')
         const store = transaction.objectStore('challenges')
-        for (const challenge of photoUpdates) {
+        for (const challenge of catalogUpdates) {
           const saved = savedById.get(challenge.id)
-          if (saved) store.put({ ...saved, referenceImage: challenge.referenceImage })
+          if (saved) store.put({ ...saved, title: challenge.title, referenceImage: challenge.referenceImage })
         }
         transaction.oncomplete = () => resolve()
-        transaction.onerror = () => reject(transaction.error ?? new Error('No se pudieron actualizar las fotos de los retos.'))
-        transaction.onabort = () => reject(transaction.error ?? new Error('La actualización de fotos se canceló.'))
+        transaction.onerror = () => reject(transaction.error ?? new Error('No se pudo actualizar el catálogo de retos.'))
+        transaction.onabort = () => reject(transaction.error ?? new Error('La actualización del catálogo se canceló.'))
       })
     }
   }
