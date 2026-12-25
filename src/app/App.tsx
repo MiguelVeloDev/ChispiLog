@@ -290,7 +290,7 @@ function ChallengesScreen({ state, onOpenChallenge, onAchievements }: { state: S
         <button type="button" role="tab" aria-selected={filter === 'pending'} className={filter === 'pending' ? 'selected' : ''} onClick={() => setFilter('pending')}>Pendientes <span>{counts.pending}</span></button>
         <button type="button" role="tab" aria-selected={filter === 'completed'} className={filter === 'completed' ? 'selected' : ''} onClick={() => setFilter('completed')}>Completados <span>{counts.completed}</span></button>
       </div>
-      <div className="category-filter-row"><button type="button" className="category-filter-button" aria-expanded={categoryOpen} onClick={() => setCategoryOpen(true)}><span>{category === 'Todas' ? 'Filtrar por categoría' : category}</span><ChevronRight size={16}/></button>{category !== 'Todas' && <button type="button" className="category-clear-button" onClick={() => setCategory('Todas')}>Quitar filtro</button>}</div>
+      <div className="category-filter-row"><button type="button" className="category-filter-button" aria-label={category === 'Todas' ? 'Filtrar por categoría' : `Categoría seleccionada: ${category}`} aria-expanded={categoryOpen} onClick={() => setCategoryOpen(true)}><span>Filtrar</span><ChevronRight size={16}/></button>{category !== 'Todas' && <button type="button" className="category-clear-button" onClick={() => setCategory('Todas')}>Quitar filtro</button>}</div>
       {categoryOpen && <CategoryPicker categories={categories} selected={category} onSelect={(value) => { setCategory(value); setCategoryOpen(false) }} onClose={() => setCategoryOpen(false)}/>}
       {shown.length ? <div className="challenge-groups">{groupCategories.map((groupCategory) => {
         const groupChallenges = shown.filter((challenge) => challenge.category === groupCategory)
@@ -440,16 +440,17 @@ function continentFromMemory(memory: Memory): string | undefined {
   return country ? COUNTRY_LOOKUP.get(normalizePlace(country))?.continent : undefined
 }
 
-function unlockedAchievementSnapshot(state: StoredState, boundaries: CountryBoundary[]): Map<string, string> {
-  const unlocked = new globalThis.Map<string, string>()
-  const add = (id: string, title: string, complete: boolean) => { if (complete) unlocked.set(id, title) }
+type UnlockedAchievement = { title: string; artwork?: string; countryCode?: string }
+function unlockedAchievementSnapshot(state: StoredState, boundaries: CountryBoundary[]): Map<string, UnlockedAchievement> {
+  const unlocked = new globalThis.Map<string, UnlockedAchievement>()
+  const add = (id: string, title: string, complete: boolean, artwork?: string, countryCode?: string) => { if (complete) unlocked.set(id, { title, artwork, countryCode }) }
   const completionIds = new Set(state.completions.map(completion => completion.challengeId))
   const standardChallenges = state.challenges.filter(challenge => challenge.category !== 'Retos Personalizados')
   const standardIds = new Set(standardChallenges.map(challenge => challenge.id))
   const standardCompleted = state.completions.filter(completion => standardIds.has(completion.challengeId)).length
   for (const target of [1, 5, 10, 25, 50, 100, CHALLENGE_TOTAL]) {
     const title = target === CHALLENGE_TOTAL ? 'Completa todos los retos' : target === 1 ? 'Primer reto' : `${target} retos`
-    add(`retos:${target}`, title, standardCompleted >= target)
+    add(`retos:${target}`, title, standardCompleted >= target, CATEGORY_ACHIEVEMENT_ART['Técnicas y creatividad fotográfica'])
   }
   const nonCountryUnlocked: boolean[] = []
   for (const group of CHALLENGE_GROUPS) {
@@ -459,7 +460,7 @@ function unlockedAchievementSnapshot(state: StoredState, boundaries: CountryBoun
     for (const target of goals) {
       const title = target === groupChallenges.length ? `Todos: ${group.category}` : `${target} reto${target === 1 ? '' : 's'} de ${group.category}`
       const complete = count >= target
-      add(`categoria:${group.category}:${target}`, title, complete)
+      add(`categoria:${group.category}:${target}`, title, complete, CATEGORY_ACHIEVEMENT_ART[group.category])
       nonCountryUnlocked.push(complete)
     }
   }
@@ -467,13 +468,13 @@ function unlockedAchievementSnapshot(state: StoredState, boundaries: CountryBoun
   for (const target of [1, 3, 5, 10]) {
     const title = target === 1 ? 'Crea tu primer reto' : `Crea ${target} retos personalizados`
     const complete = customCount >= target
-    add(`personalizados:${target}`, title, complete)
+    add(`personalizados:${target}`, title, complete, CATEGORY_ACHIEVEMENT_ART['Nosotros'])
     nonCountryUnlocked.push(complete)
   }
   const continents = new Set(state.memories.map(continentFromMemory).filter((value): value is string => !!value))
   for (const continent of ACHIEVEMENT_CONTINENTS) {
     const complete = continents.has(continent)
-    add(`continente:${continent}`, continent, complete)
+    add(`continente:${continent}`, continent, complete, CONTINENT_ACHIEVEMENT_ART[continent])
     nonCountryUnlocked.push(complete)
   }
   const countries = new globalThis.Map<string, string>()
@@ -481,9 +482,9 @@ function unlockedAchievementSnapshot(state: StoredState, boundaries: CountryBoun
     const place = countryForMemory(memory, boundaries)
     if (place) countries.set(place.code || normalizePlace(place.country), place.country)
   }
-  for (const [code, country] of countries) add(`pais:${code}`, country, true)
+  for (const [code, country] of countries) add(`pais:${code}`, country, true, 'country-frame.png', /^[a-z]{2}$/.test(code) ? code : countryFlagCode(country))
   const allStandard = [1, 5, 10, 25, 50, 100, CHALLENGE_TOTAL].every(target => standardCompleted >= target)
-  add('general:coleccion', 'Colección completa', allStandard && nonCountryUnlocked.every(Boolean))
+  add('general:coleccion', 'Colección completa', allStandard && nonCountryUnlocked.every(Boolean), CATEGORY_ACHIEVEMENT_ART['Viajes y lugares'])
   return unlocked
 }
 
@@ -1153,7 +1154,7 @@ function App() {
   const [customChallengeComposerOpen, setCustomChallengeComposerOpen] = useState(false)
   const [focusCollections, setFocusCollections] = useState(false)
   const [state, setState] = useState<StoredState>({ challenges: CHALLENGE_CATALOG, memories: [], completions: [], collections: [], collectionMemories: [] })
-  const [achievementNotice, setAchievementNotice] = useState<{ title: string; count: number; sequence: number } | null>(null)
+  const [achievementNotices, setAchievementNotices] = useState<{ achievement: UnlockedAchievement; sequence: number }[]>([])
   const previousAchievementState = useRef<StoredState | undefined>(undefined)
   const achievementNoticeSequence = useRef(0)
   const [startupState, setStartupState] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -1179,18 +1180,23 @@ function App() {
       const before = unlockedAchievementSnapshot(previous, boundaries)
       const after = unlockedAchievementSnapshot(state, boundaries)
       const newlyUnlocked = [...after].filter(([id]) => !before.has(id))
-      if (active && newlyUnlocked.length) {
-        achievementNoticeSequence.current += 1
-        setAchievementNotice(current => ({ title: current?.title ?? newlyUnlocked[0][1], count: (current?.count ?? 0) + newlyUnlocked.length, sequence: achievementNoticeSequence.current }))
-      }
+      if (active && newlyUnlocked.length) setAchievementNotices(current => {
+        const queued = new Set(current.map(notice => notice.achievement.title))
+        const additions = newlyUnlocked.map(([, achievement]) => achievement).filter(achievement => !queued.has(achievement.title)).map(achievement => {
+          queued.add(achievement.title)
+          achievementNoticeSequence.current += 1
+          return { achievement, sequence: achievementNoticeSequence.current }
+        })
+        return additions.length ? [...current, ...additions] : current
+      })
     })().catch(() => undefined)
     return () => { active = false }
   }, [state, startupState])
   useEffect(() => {
-    if (!achievementNotice) return
-    const timer = window.setTimeout(() => setAchievementNotice(null), 3000)
+    if (!achievementNotices.length) return
+    const timer = window.setTimeout(() => setAchievementNotices(current => current.slice(1)), 3000)
     return () => window.clearTimeout(timer)
-  }, [achievementNotice])
+  }, [achievementNotices])
   useEffect(() => { if (startupState === 'ready' && !tutorialCompleted) setTutorialOpen(true) }, [startupState, tutorialCompleted])
   useEffect(() => {
     document.documentElement.dataset.theme = darkMode ? 'dark' : 'light'
@@ -1234,7 +1240,7 @@ function App() {
   }
   const saveCustomChallenge = async (title: string) => { const challenge = await createCustomChallenge(title, state.challenges); await refresh(); setCustomChallengeComposerOpen(false); setScreen('challenges'); setSelectedChallenge(challenge) }
   if (startupState !== 'ready') return <main className="app-startup" aria-live="polite"><div className="startup-brand">ChispiLog</div>{startupState === 'loading' ? <><div className="startup-spinner"/><p>Abriendo tus recuerdos…</p></> : <><div className="startup-error-icon"><Images size={22}/></div><h1>No se pudo abrir ChispiLog</h1><p>{startupError}</p><button type="button" onClick={() => window.location.reload()}>Volver a intentar</button></>}</main>
-  return <div className="app-shell" data-theme={darkMode ? 'dark' : 'light'}>{achievementNotice && <div className="achievement-toast" role="status" aria-live="polite" aria-atomic="true" key={achievementNotice.sequence}><span className="achievement-toast-icon"><Medal size={22} strokeWidth={1.8}/></span><div><strong>Hito conseguido</strong><span>{achievementNotice.title}</span>{achievementNotice.count > 1 && <small>+{achievementNotice.count - 1} {achievementNotice.count - 1 === 1 ? 'hito más' : 'hitos más'}</small>}</div></div>}<main className="app-content">
+  return <div className="app-shell" data-theme={darkMode ? 'dark' : 'light'}>{achievementNotices[0] && <div className="achievement-toast" role="status" aria-live="polite" aria-atomic="true" key={achievementNotices[0].sequence}><span className="achievement-toast-medal">{achievementNotices[0].achievement.countryCode && <img className="achievement-toast-flag" src={`https://flagcdn.com/${achievementNotices[0].achievement.countryCode}.svg`} alt=""/>}{achievementNotices[0].achievement.artwork ? <img className="achievement-toast-art" src={`${ACHIEVEMENT_ASSET_BASE}${achievementNotices[0].achievement.artwork}`} alt=""/> : <Medal size={25} strokeWidth={1.8}/>}</span><div><strong>Hito conseguido</strong><span>{achievementNotices[0].achievement.title}</span></div></div>}<main className="app-content">
     {screen==='home'&&<HomeScreen state={state} onChallenges={()=>nav('challenges')} onOpenChallenge={openChallengeOrPhoto} onOpenMemory={setViewingMemory} onAlbum={()=>nav('album')} onAdd={openAddMenu} onTutorial={()=>setTutorialOpen(true)} darkMode={darkMode} onToggleTheme={()=>setDarkMode(value=>!value)}/>}
     {screen==='challenges'&&<ChallengesScreen state={state} onOpenChallenge={openChallengeOrPhoto} onAchievements={()=>nav('achievements')}/>}
     {screen==='achievements'&&<AchievementsScreen state={state} onBack={()=>nav('challenges')}/>}
