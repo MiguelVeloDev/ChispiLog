@@ -1,5 +1,5 @@
 ﻿:root {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  font-family: 'Manrope Variable', 'Avenir Next', 'Segoe UI', sans-serif;
   color: #191714;
   background: #f6f2ec;
   font-synthesis: none;
@@ -893,8 +893,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   --muted: #756e65;
   --accent: #98583e;
   --line: #e1d9cf;
-  --display-font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
-  --body-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+  --display-font: 'Lora Variable', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --body-font: 'Manrope Variable', 'Avenir Next', 'Segoe UI', sans-serif;
   color-scheme: light;
 }
 
@@ -1038,7 +1038,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .challenges-screen .challenge-filters button span { font-size:10px; }
 .challenges-screen .category-filter-row { min-height:30px; margin-bottom:7px; }
 .challenges-screen .category-filter-button { font-size:11px; }
-.challenges-screen .challenge-grid { gap:1px; }
+.challenges-screen .challenge-grid { gap:3px 3px; }
+.challenges-screen .challenge-card { margin:0; }
+.challenges-screen .challenge-card-main { display:block; line-height:0; }
 .challenges-screen .challenge-card-photo { aspect-ratio:1.08 / 1; border-radius:0; }
 .challenges-screen .challenge-photo { filter:none; }
 .challenges-screen .challenge-card:not(.is-completed) .challenge-photo { filter:grayscale(1) blur(.2px); transform:scale(1.015); }
@@ -1046,14 +1048,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .challenges-screen .challenge-card-photo::after { position:absolute; z-index:1; inset:38% 0 0; content:""; pointer-events:none; background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.13) 25%,rgba(0,0,0,.66) 100%); }
 .challenges-screen .challenge-card-number { position:absolute; z-index:2; top:9px; left:10px; color:rgba(255,255,255,.92); font-size:9px; line-height:1; font-weight:600; text-shadow:0 1px 3px rgba(0,0,0,.48); }
 .challenges-screen .challenge-card-caption { position:absolute; z-index:2; right:10px; bottom:10px; left:10px; display:-webkit-box; min-height:0; overflow:hidden; margin:0; color:#fff; font-size:11px; line-height:1.14; font-weight:630; letter-spacing:-.015em; text-shadow:0 1px 3px rgba(0,0,0,.45); -webkit-line-clamp:2; -webkit-box-orient:vertical; }
-.challenges-screen .challenge-status { top:5px; right:5px; width:24px; height:24px; border:1.5px solid rgba(255,255,255,.96); color:#fff; background:rgba(15,14,13,.12); box-shadow:0 1px 4px rgba(0,0,0,.2); }
-.challenges-screen .challenge-status:not(.done) { color:#fff; background:rgba(15,14,13,.1); }
-.challenges-screen .challenge-status:not(.done) svg { width:17px; height:17px; }
-.challenges-screen .challenge-status.done { border-color:#fff; color:var(--accent); background:#fff; }
-.challenges-screen .challenge-status.done svg { width:15px; height:15px; }
+.challenges-screen .challenge-status { top:7px; right:7px; width:25px; height:25px; border:0; border-radius:50%; display:grid; place-items:center; }
+.challenges-screen .challenge-status:not(.done) { border:2px solid rgba(255,255,255,.98); color:transparent; background:transparent; box-shadow:0 1px 3px rgba(0,0,0,.5); }
+.challenges-screen .challenge-status.done { border:0; color:#6f9567; background:#fff; box-shadow:0 1px 5px rgba(0,0,0,.2); }
+.challenges-screen .challenge-status.done svg { width:19px; height:19px; }
 .challenges-screen .achievement-section { margin-top:23px; }
 
 @media (min-width:700px) {
   .app-shell:has(.challenges-screen) .app-content { padding-right:22px; padding-left:22px; }
-  .challenges-screen .challenge-grid { gap:2px; }
+  .challenges-screen .challenge-grid { gap:3px 3px; }
 }

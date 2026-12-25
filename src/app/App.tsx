@@ -1,7 +1,7 @@
 ﻿import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import exifr from 'exifr'
 import {
-  Bell, CalendarDays, Camera, Check, ChevronRight, Circle, Compass, Download, Upload, Share2, GraduationCap,
+  CalendarDays, Camera, Check, ChevronRight, Circle, Compass, Download, Upload, Share2, GraduationCap,
   Home, Images, Map, MapPin, Search, X, Target, BookOpen, Pencil, MoreHorizontal, Heart, Shuffle,
 } from 'lucide-react'
 import { CHALLENGE_CATALOG, CHALLENGE_TOTAL, REFERENCE_PHOTOS } from '../data/challenges'
@@ -50,7 +50,7 @@ function ChallengeCard({ challenge, completed, memory, onOpen }: { challenge: Ch
         </div>
       </button>
       <button className={`challenge-status ${completed ? 'done' : ''}`} onClick={() => onOpen(challenge)} type="button" aria-label={`${completed ? 'Reto completado' : 'Reto pendiente'}; abrir ${challenge.title}`} title={completed ? 'Ver reto completado' : 'Ver reto pendiente'}>
-        {completed ? <Check size={16} strokeWidth={2.8} /> : <Circle size={20} strokeWidth={1.6} />}
+        {completed ? <Check size={19} strokeWidth={3.6} /> : null}
       </button>
     </article>
   )
@@ -130,13 +130,11 @@ function HomeScreen({ state, onChallenges, onOpenChallenge, onOpenMemory, onAlbu
       <header className="home-header">
         <a className="wordmark" href="#inicio" aria-label="ChispiLog, inicio">ChispiLog</a>
         <div className="header-actions">
-          <span className="icon-button" aria-hidden="true"><Bell size={20} strokeWidth={1.8} /></span>
           <button className="home-add-button" type="button" onClick={onAdd}><Camera size={18} /><span>Añadir</span></button>
         </div>
       </header>
 
       <section className="welcome-block">
-        <p>Hola,</p>
         <h1>Explora, captura<br className="mobile-break" /> y colecciona.</h1>
       </section>
 
