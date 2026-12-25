@@ -45,8 +45,9 @@ function ChallengeCard({ challenge, completed, memory, onOpen }: { challenge: Ch
       <button className="challenge-card-main" onClick={() => onOpen(challenge)} type="button" aria-label={`Abrir reto ${challenge.number}: ${challenge.title}`}>
         <div className="challenge-card-photo">
           {completed && memory ? <PhotoMemory memory={memory} label={challenge.title} /> : <ChallengePhoto challenge={challenge} />}
+          <span className="challenge-card-number">{String(challenge.number).padStart(2, '0')}</span>
+          <div className="challenge-card-caption">{challenge.title}</div>
         </div>
-        <div className="challenge-card-caption"><span>{String(challenge.number).padStart(2, '0')}.</span> {challenge.title}</div>
       </button>
       <button className={`challenge-status ${completed ? 'done' : ''}`} onClick={() => onOpen(challenge)} type="button" aria-label={`${completed ? 'Reto completado' : 'Reto pendiente'}; abrir ${challenge.title}`} title={completed ? 'Ver reto completado' : 'Ver reto pendiente'}>
         {completed ? <Check size={16} strokeWidth={2.8} /> : <Circle size={20} strokeWidth={1.6} />}

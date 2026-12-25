@@ -1026,33 +1026,34 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
 
-/* Retos: fotos a color y tarjetas más cómodas al tacto en móvil. */
-.challenges-screen .retos-header { min-height:48px; margin-bottom:16px; }
-.challenges-screen .retos-header h1 { font-size:33px; letter-spacing:-.055em; }
-.challenges-screen .retos-header-actions > button { width:46px; height:46px; }
-.challenges-screen .retos-header-actions > button > svg { width:24px; height:24px; }
-.challenges-screen .challenge-filters { gap:8px; margin-bottom:12px; }
-.challenges-screen .challenge-filters button { min-height:43px; padding:0 10px; border-radius:15px; font-size:13px; }
-.challenges-screen .challenge-filters button span { font-size:12px; }
-.challenges-screen .category-filter-row { min-height:39px; margin-bottom:12px; }
-.challenges-screen .category-filter-button { font-size:13px; }
-.challenges-screen .challenge-grid { gap:19px 13px; }
-.challenges-screen .challenge-card-photo { aspect-ratio:.96 / 1; border-radius:15px; }
+/* Retos: cuadrícula compacta, con títulos integrados en cada foto. */
+.app-shell:has(.challenges-screen) .app-content { padding-right:14px; padding-left:14px; }
+.challenges-screen .retos-header { min-height:42px; margin:0 1px 11px; }
+.challenges-screen .retos-header h1 { font-size:29px; letter-spacing:-.055em; }
+.challenges-screen .retos-header-actions { gap:4px; }
+.challenges-screen .retos-header-actions > button { width:38px; height:38px; }
+.challenges-screen .retos-header-actions > button > svg { width:21px; height:21px; }
+.challenges-screen .challenge-filters { gap:5px; margin:0 0 7px; }
+.challenges-screen .challenge-filters button { min-height:34px; padding:0 8px; border-radius:999px; font-size:11px; }
+.challenges-screen .challenge-filters button span { font-size:10px; }
+.challenges-screen .category-filter-row { min-height:30px; margin-bottom:7px; }
+.challenges-screen .category-filter-button { font-size:11px; }
+.challenges-screen .challenge-grid { gap:4px 3px; }
+.challenges-screen .challenge-card-photo { aspect-ratio:1.08 / 1; border-radius:8px; }
 .challenges-screen .challenge-photo { filter:none; }
-.challenges-screen .challenge-card:not(.is-completed) .challenge-photo { filter:none; transform:none; }
-.challenges-screen .challenge-card-caption { min-height:39px; margin:8px 3px 0; font-size:14px; line-height:1.24; font-weight:650; letter-spacing:-.025em; }
-.challenges-screen .challenge-status { top:9px; right:9px; width:35px; height:35px; }
-.challenges-screen .challenge-status:not(.done) { color:#fff; background:rgba(30,27,24,.32); box-shadow:0 1px 5px rgba(0,0,0,.2); backdrop-filter:blur(8px); }
-.challenges-screen .challenge-status:not(.done) svg { width:22px; height:22px; }
+.challenges-screen .challenge-card:not(.is-completed) .challenge-photo { filter:grayscale(1) blur(.2px); transform:scale(1.015); }
+.challenges-screen .challenge-card.is-completed .challenge-photo { filter:none; transform:none; }
+.challenges-screen .challenge-card-photo::after { position:absolute; z-index:1; inset:38% 0 0; content:""; pointer-events:none; background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.13) 25%,rgba(0,0,0,.66) 100%); }
+.challenges-screen .challenge-card-number { position:absolute; z-index:2; top:5px; left:6px; color:rgba(255,255,255,.92); font-size:9px; line-height:1; font-weight:600; text-shadow:0 1px 3px rgba(0,0,0,.48); }
+.challenges-screen .challenge-card-caption { position:absolute; z-index:2; right:6px; bottom:6px; left:6px; display:-webkit-box; min-height:0; overflow:hidden; margin:0; color:#fff; font-size:11px; line-height:1.14; font-weight:630; letter-spacing:-.015em; text-shadow:0 1px 3px rgba(0,0,0,.45); -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+.challenges-screen .challenge-status { top:5px; right:5px; width:24px; height:24px; border:1.5px solid rgba(255,255,255,.96); color:#fff; background:rgba(15,14,13,.12); box-shadow:0 1px 4px rgba(0,0,0,.2); }
+.challenges-screen .challenge-status:not(.done) { color:#fff; background:rgba(15,14,13,.1); }
+.challenges-screen .challenge-status:not(.done) svg { width:17px; height:17px; }
 .challenges-screen .challenge-status.done { border-color:#fff; color:var(--accent); background:#fff; }
-.challenges-screen .achievement-section { margin-top:27px; }
-.challenges-screen .milestone-card { min-width:132px; min-height:84px; border-radius:15px; }
-.bottom-navigation { min-height:calc(72px + env(safe-area-inset-bottom)); }
-.bottom-navigation > button { height:55px; }
-.bottom-navigation > button > svg { width:23px; height:23px; }
-.bottom-navigation > button span { font-size:12px; }
+.challenges-screen .challenge-status.done svg { width:15px; height:15px; }
+.challenges-screen .achievement-section { margin-top:23px; }
 
 @media (min-width:700px) {
-  .challenges-screen .challenge-grid { gap:20px 16px; }
-  .challenges-screen .challenge-card-photo { aspect-ratio:1 / .94; }
+  .app-shell:has(.challenges-screen) .app-content { padding-right:22px; padding-left:22px; }
+  .challenges-screen .challenge-grid { gap:6px; }
 }
