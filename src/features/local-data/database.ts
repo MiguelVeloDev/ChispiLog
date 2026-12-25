@@ -70,20 +70,35 @@ export async function initializeLocalData(): Promise<{ persistent: boolean | nul
       transaction.onabort = () => reject(transaction.error ?? new Error('La preparación del catálogo se canceló.'))
     })
   } else {
-    // Keep existing local progress intact while refreshing the bundled challenge artwork.
+    // Replace the bundled catalogue while carrying older completions to their matching new prompts.
     const savedById = new Map(savedChallenges.map(challenge => [challenge.id, challenge]))
-    const catalogUpdates = CHALLENGE_CATALOG.filter(challenge => {
+    const catalogChanged = savedChallenges.length !== CHALLENGE_CATALOG.length || CHALLENGE_CATALOG.some(challenge => {
       const saved = savedById.get(challenge.id)
-      return saved && (saved.referenceImage !== challenge.referenceImage || saved.title !== challenge.title)
+      return !saved || saved.title !== challenge.title || saved.category !== challenge.category
     })
-    if (catalogUpdates.length) {
+    if (catalogChanged) {
+      const legacyChallengeTarget: Record<number, number> = {
+        1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 61, 9: 41, 10: 101,
+        11: 8, 12: 9, 13: 10, 14: 11, 15: 12, 16: 13, 17: 14, 18: 15, 19: 16,
+        20: 17, 21: 18, 22: 26, 23: 27, 24: 42, 25: 29, 26: 19, 27: 128, 28: 127,
+        29: 20, 30: 102, 31: 103,
+      }
+      const priorCompletions = await getAll('completions')
       const db = await openDatabase()
       await new Promise<void>((resolve, reject) => {
-        const transaction = db.transaction('challenges', 'readwrite')
-        const store = transaction.objectStore('challenges')
-        for (const challenge of catalogUpdates) {
-          const saved = savedById.get(challenge.id)
-          if (saved) store.put({ ...saved, title: challenge.title, referenceImage: challenge.referenceImage })
+        const transaction = db.transaction(['challenges', 'completions'], 'readwrite')
+        const challengeStore = transaction.objectStore('challenges')
+        const completionStore = transaction.objectStore('completions')
+        for (const saved of savedChallenges) challengeStore.delete(saved.id)
+        for (const challenge of CHALLENGE_CATALOG) challengeStore.put(challenge)
+        for (const completion of priorCompletions) {
+          const legacyIndex = Number(completion.challengeId.match(/^challenge-(\d{1,2})$/)?.[1])
+          const targetNumber = legacyChallengeTarget[legacyIndex]
+          const target = targetNumber ? CHALLENGE_CATALOG.find(challenge => challenge.number === targetNumber) : undefined
+          if (target && completion.challengeId !== target.id) {
+            completionStore.delete(completion.id)
+            completionStore.put({ ...completion, id: `completion-${target.id}`, challengeId: target.id })
+          }
         }
         transaction.oncomplete = () => resolve()
         transaction.onerror = () => reject(transaction.error ?? new Error('No se pudo actualizar el catálogo de retos.'))

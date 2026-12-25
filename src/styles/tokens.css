@@ -1058,3 +1058,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   .app-shell:has(.challenges-screen) .app-content { padding-right:22px; padding-left:22px; }
   .challenges-screen .challenge-grid { gap:3px 3px; }
 }
+
+/* Category-led challenge catalogue and locked glass tiles. */
+.challenge-groups { display:grid; gap:20px; }
+.challenge-category-section { min-width:0; }
+.challenge-category-section > h2 { margin:0 0 8px; color:var(--ink); font-family:var(--body-font); font-size:15px; line-height:1.25; font-weight:800; letter-spacing:-.02em; }
+.challenge-category-section .challenge-grid { gap:3px; }
+.challenge-pending-art { position:absolute; inset:0; display:grid; place-items:center; overflow:hidden; color:#fff; background:linear-gradient(145deg,rgba(218,218,216,.94),rgba(151,153,153,.78) 55%,rgba(107,109,110,.88)); }
+.challenge-pending-art::before { position:absolute; inset:-18%; content:""; background:radial-gradient(ellipse at 30% 25%,rgba(255,255,255,.5),transparent 42%),radial-gradient(ellipse at 85% 85%,rgba(56,58,59,.25),transparent 48%); filter:blur(20px); }
+.challenge-category-mark { position:relative; width:clamp(43px,15vw,67px); height:clamp(43px,15vw,67px); color:rgba(255,255,255,.96); filter:drop-shadow(0 2px 6px rgba(37,34,31,.13)); }
+.challenges-screen .challenge-card-photo::after { position:absolute; z-index:1; inset:38% 0 0; content:""; pointer-events:none; background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.13) 25%,rgba(0,0,0,.66) 100%); }
+.challenges-screen .challenge-card:not(.is-completed) .challenge-card-photo::after { display:none; }
+.challenges-screen .challenge-status:not(.done) { border:0; color:#b68b65; background:rgba(250,246,240,.92); box-shadow:0 1px 3px rgba(0,0,0,.16); }
+.challenges-screen .challenge-status.done { color:#34a853; background:#fff; }
+.challenges-screen .challenge-card-number { z-index:2; }
+.challenges-screen .challenge-card-caption { z-index:2; text-shadow:0 1px 5px rgba(0,0,0,.4); }
+.challenges-screen .challenge-card:not(.is-completed) .challenge-card-caption { text-shadow:0 1px 4px rgba(28,27,26,.42); }

@@ -3,8 +3,9 @@ import exifr from 'exifr'
 import {
   CalendarDays, Camera, Check, ChevronRight, Circle, Compass, Download, Upload, Share2, GraduationCap,
   Home, Images, Map, MapPin, Search, X, Target, BookOpen, Pencil, MoreHorizontal, Heart, Shuffle,
+  Plane, TreePine, Dog, Building2, Palette, LockKeyhole, UsersRound,
 } from 'lucide-react'
-import { CHALLENGE_CATALOG, CHALLENGE_TOTAL, REFERENCE_PHOTOS } from '../data/challenges'
+import { CHALLENGE_CATALOG, CHALLENGE_GROUPS, CHALLENGE_TOTAL, REFERENCE_PHOTOS } from '../data/challenges'
 import { downloadBackup, exportBackup, importBackup } from '../features/local-data/backup'
 import { completeChallengeWithPhoto, getAll, getAsset, getExamplePhoto, initializeLocalData, saveMemoryWithPhoto, updateMemory, removeMemoryFromChallenge, createCollection, replaceMemoryPhoto, setMemoryCollections, seedDemoData, removeDemoData } from '../features/local-data/database'
 import type { Challenge, ChallengeCompletion, Collection, CollectionMemory, Memory } from '../features/local-data/model'
@@ -40,17 +41,24 @@ function PhotoMemory({ memory, label }: { memory: Memory; label: string }) {
 }
 
 function ChallengeCard({ challenge, completed, memory, onOpen }: { challenge: Challenge; completed: boolean; memory?: Memory; onOpen: (challenge: Challenge) => void }) {
+  const CategoryIcon = challenge.category === 'Viajes y lugares' ? Plane
+    : challenge.category === 'Naturaleza y paisajes' ? TreePine
+    : challenge.category === 'Animales' ? Dog
+    : challenge.category === 'Ciudades, objetos y escenas' ? Building2
+    : challenge.category === 'Técnicas y creatividad fotográfica' ? Camera
+    : challenge.category === 'Retos de color' ? Palette
+    : UsersRound
   return (
     <article className={`challenge-card ${completed ? 'is-completed' : ''}`}>
       <button className="challenge-card-main" onClick={() => onOpen(challenge)} type="button" aria-label={`Abrir reto ${challenge.number}: ${challenge.title}`}>
         <div className="challenge-card-photo">
-          {completed && memory ? <PhotoMemory memory={memory} label={challenge.title} /> : <ChallengePhoto challenge={challenge} />}
+          {completed && memory ? <PhotoMemory memory={memory} label={challenge.title} /> : <div className="challenge-pending-art" aria-hidden="true">{challenge.category === 'Nosotros' ? <svg className="challenge-category-mark couple-category-mark" viewBox="0 0 64 64" fill="none"><circle cx="18" cy="13" r="6" fill="currentColor"/><circle cx="46" cy="13" r="6" fill="currentColor"/><path d="M8 47V35c0-7 4-12 10-12s10 5 10 12v12M36 47V35c0-7 4-12 10-12s10 5 10 12v12" stroke="currentColor" strokeWidth="5" strokeLinecap="round"/><path d="M20 30l12 10 12-10M18 47h28" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/></svg> : <CategoryIcon className="challenge-category-mark" strokeWidth={1.35}/>}</div>}
           <span className="challenge-card-number">{String(challenge.number).padStart(2, '0')}</span>
           <div className="challenge-card-caption">{challenge.title}</div>
         </div>
       </button>
       <button className={`challenge-status ${completed ? 'done' : ''}`} onClick={() => onOpen(challenge)} type="button" aria-label={`${completed ? 'Reto completado' : 'Reto pendiente'}; abrir ${challenge.title}`} title={completed ? 'Ver reto completado' : 'Ver reto pendiente'}>
-        {completed ? <Check size={19} strokeWidth={3.6} /> : null}
+        {completed ? <Check size={19} strokeWidth={3.6} /> : <LockKeyhole size={15} strokeWidth={2.2} />}
       </button>
     </article>
   )
@@ -185,7 +193,7 @@ function ChallengesScreen({ state, onOpenChallenge }: { state: StoredState; onOp
   const [category, setCategory] = useState('Todas')
   const [categoryOpen, setCategoryOpen] = useState(false)
   const completedIds = useMemo(() => new Set(state.completions.map((item) => item.challengeId)), [state.completions])
-  const categories = useMemo(() => ['Todas', ...new Set(state.challenges.map((challenge) => challenge.category).filter(Boolean).sort((a, b) => a.localeCompare(b, 'es')))], [state.challenges])
+  const categories = useMemo(() => ['Todas', ...CHALLENGE_GROUPS.map((group) => group.category)], [])
   const completedCount = state.completions.length
   const counts = { all: CHALLENGE_TOTAL, pending: Math.max(0, CHALLENGE_TOTAL - completedCount), completed: completedCount }
   const pendingChallenges = state.challenges.filter((challenge) => !completedIds.has(challenge.id))
@@ -212,24 +220,27 @@ function ChallengesScreen({ state, onOpenChallenge }: { state: StoredState; onOp
       </div>
       <div className="category-filter-row"><button type="button" className="category-filter-button" aria-expanded={categoryOpen} onClick={() => setCategoryOpen(true)}><span>{category === 'Todas' ? 'Filtrar por categoría' : category}</span><ChevronRight size={16}/></button>{category !== 'Todas' && <button type="button" className="category-clear-button" onClick={() => setCategory('Todas')}>Quitar filtro</button>}</div>
       {categoryOpen && <CategoryPicker categories={categories} selected={category} onSelect={(value) => { setCategory(value); setCategoryOpen(false) }} onClose={() => setCategoryOpen(false)}/>}
-      {shown.length ? <div className="challenge-grid">{shown.map((challenge) => {
-        const completion = state.completions.find((item) => item.challengeId === challenge.id)
-        const memory = completion ? state.memories.find((item) => item.id === completion.memoryId) : undefined
-        return <ChallengeCard key={challenge.id} challenge={challenge} completed={!!completion} memory={memory} onOpen={onOpenChallenge} />
+      {shown.length ? <div className="challenge-groups">{CHALLENGE_GROUPS.map((group) => {
+        const groupChallenges = shown.filter((challenge) => challenge.category === group.category)
+        if (!groupChallenges.length) return null
+        return <section className="challenge-category-section" key={group.category}><h2>{group.category}</h2><div className="challenge-grid">{groupChallenges.map((challenge) => {
+          const completion = state.completions.find((item) => item.challengeId === challenge.id)
+          const memory = completion ? state.memories.find((item) => item.id === completion.memoryId) : undefined
+          return <ChallengeCard key={challenge.id} challenge={challenge} completed={!!completion} memory={memory} onOpen={onOpenChallenge} />
+        })}</div></section>
       })}</div> : <div className="no-results"><Search size={24} /><strong>No encontramos retos</strong><span>Prueba otro nombre o categoría.</span></div>}
       <section className="achievement-section" aria-label="Hitos de retos">
-        <div className="section-heading"><h2>Hitos</h2><span>{[1, 10, 25, 50].filter((target) => completedCount >= target).length} de 4 desbloqueados</span></div>
+        <div className="section-heading"><h2>Hitos</h2><span>{[1, 25, 75, 150].filter((target) => completedCount >= target).length} de 4 desbloqueados</span></div>
         <div className="achievement-row">{[
           { target: 1, title: 'Primer recuerdo' },
-          { target: 10, title: 'Diez momentos' },
-          { target: 25, title: 'A mitad de camino' },
-          { target: 50, title: 'Los 50 retos' },
+          { target: 25, title: '25 momentos' },
+          { target: 75, title: 'A mitad de camino' },
+          { target: 150, title: 'Los 150 retos' },
         ].map((milestone) => {
           const unlocked = completedCount >= milestone.target
           return <div className={`milestone-card ${unlocked ? 'unlocked' : 'locked'}`} key={milestone.target} aria-label={`${milestone.title}: ${unlocked ? 'desbloqueado' : `al completar ${milestone.target} retos`}`}><span>{unlocked ? <Check size={17} strokeWidth={2.6} /> : <Circle size={17} strokeWidth={1.8} />}</span><strong>{milestone.title}</strong><small>{milestone.target} {milestone.target === 1 ? 'reto' : 'retos'}</small></div>
         })}</div>
       </section>
-      <p className="catalog-note">Los 19 retos restantes se añadirán cuando estén definidos.</p>
     </div>
   )
 }
