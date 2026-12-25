@@ -192,8 +192,12 @@ function HomeScreen({ state, onChallenges, onOpenChallenge, onOpenMemory, onAlbu
   const latestChallenge = latestCompletedRecord?.challenge
   const recentMemories = [...state.memories].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6)
   const nextChallenge = state.challenges.find((item) => !completedIds.has(item.id))
-  const totalChallenges = state.challenges.length
-  const progress = totalChallenges ? Math.round((state.completions.length / totalChallenges) * 100) : 0
+  const personalChallenges = state.challenges.filter(challenge => challenge.category === 'Retos Personalizados')
+  const personalChallengeIds = new Set(personalChallenges.map(challenge => challenge.id))
+  const regularCompleted = state.completions.filter(completion => !personalChallengeIds.has(completion.challengeId)).length
+  const personalCompleted = state.completions.filter(completion => personalChallengeIds.has(completion.challengeId)).length
+  const progress = Math.round((Math.min(regularCompleted, CHALLENGE_TOTAL) / CHALLENGE_TOTAL) * 100)
+  const personalProgress = personalChallenges.length ? Math.round(personalCompleted / personalChallenges.length * 100) : 0
 
   return (
     <div className="home-screen">
@@ -223,11 +227,12 @@ function HomeScreen({ state, onChallenges, onOpenChallenge, onOpenMemory, onAlbu
         </button>
       )}
 
-      <section className="progress-card" aria-label={`${state.completions.length} de ${totalChallenges} retos completados`}>
-        <div className="progress-ring" style={{ '--progress': `${progress}%` } as CSSProperties}><span>{state.completions.length}</span></div>
-        <div className="progress-copy"><strong>{state.completions.length} / {totalChallenges}</strong><span>Retos completados</span><div className="progress-track"><i style={{ width: `${progress}%` }} /></div></div>
+      <section className="progress-card" aria-label={`${regularCompleted} de ${CHALLENGE_TOTAL} retos principales completados`}>
+        <div className="progress-ring" style={{ '--progress': `${progress}%` } as CSSProperties}><span>{regularCompleted}</span></div>
+        <div className="progress-copy"><strong>{regularCompleted} / {CHALLENGE_TOTAL}</strong><span>Retos completados</span><div className="progress-track"><i style={{ width: `${progress}%` }} /></div></div>
         <span className="progress-percent">{progress} %</span>
       </section>
+      {personalChallenges.length > 0 && <section className="custom-progress-card" aria-label={`${personalCompleted} de ${personalChallenges.length} retos personalizados completados`}><div className="custom-progress-heading"><strong>Retos personalizados</strong><span>{personalCompleted} / {personalChallenges.length}</span></div><div className="custom-progress-track"><i style={{width:`${personalProgress}%`}}/></div></section>}
 
       <section className="next-section">
         <div className="section-heading"><h2>Próximo reto</h2><span>{nextChallenge ? `N.º ${String(nextChallenge.number).padStart(2, '0')}` : 'Completados'}</span></div>
@@ -592,11 +597,11 @@ function CollectionComposer({ onClose, onSave }: { onClose: () => void; onSave: 
 
 function MemoryViewer({ memory, memories, collections, selectedCollectionIds, challenge, onClose, onChange, onCollections, onReplace, onUnlink }: { memory: Memory; memories: Memory[]; collections: Collection[]; selectedCollectionIds: string[]; challenge?: Challenge; onClose: () => void; onChange: (memory: Memory) => void; onCollections: (ids: string[]) => void; onReplace: (id:string,file:File)=>Promise<void>; onUnlink: () => void }) {
   const [editing,setEditing]=useState(false);const [menuOpen,setMenuOpen]=useState(false);const [title,setTitle]=useState(memory.title);const [description,setDescription]=useState(memory.description);const [location,setLocation]=useState(memory.locationName||'');const [date,setDate]=useState(localDateInput(new Date(memory.capturedAt||memory.createdAt)));const [checkedCollectionIds,setCheckedCollectionIds]=useState(selectedCollectionIds);const [actionError,setActionError]=useState('');const [replaceBusy,setReplaceBusy]=useState(false);const replaceInput=useRef<HTMLInputElement>(null)
-  const [photoZoom, setPhotoZoom] = useState(1)
-  const pinchStart = useRef<{ distance: number; scale: number } | undefined>(undefined)
+  const [photoTransform, setPhotoTransform] = useState({ scale: 1, x: 0, y: 0 })
+  const photoGesture = useRef<{ mode: 'pinch' | 'pan'; distance: number; scale: number; x: number; y: number; centerX: number; centerY: number; startX: number; startY: number } | undefined>(undefined)
   const collectionSignature = [...selectedCollectionIds].sort().join('|')
   useEffect(() => { setCheckedCollectionIds(selectedCollectionIds) }, [memory.id, collectionSignature])
-  useEffect(() => { setPhotoZoom(1) }, [memory.id])
+  useEffect(() => { setPhotoTransform({ scale: 1, x: 0, y: 0 }); photoGesture.current = undefined }, [memory.id])
   const updateCollections = async (collectionId: string, checked: boolean) => {
     const next = checked ? [...new Set([...checkedCollectionIds, collectionId])] : checkedCollectionIds.filter(id => id !== collectionId)
     setCheckedCollectionIds(next); setActionError('')
@@ -605,9 +610,52 @@ function MemoryViewer({ memory, memories, collections, selectedCollectionIds, ch
   }
   const index=memories.findIndex(m=>m.id===memory.id)
   const share=async()=>{try{if(!navigator.share){setActionError('Este navegador no ofrece la opción de compartir.');return}const asset=await getAsset(memory.id);if(asset&&navigator.canShare?.({files:[new File([asset.original],`${memory.title||'ChispiLog'}.jpg`,{type:asset.mimeType})]})){await navigator.share({files:[new File([asset.original],`${memory.title||'ChispiLog'}.jpg`,{type:asset.mimeType})],title:memory.title||'Recuerdo ChispiLog'});return}await navigator.share({title:memory.title||'Recuerdo ChispiLog',text:memory.description||memory.locationName||'Un recuerdo de ChispiLog'})}catch(reason){if(!(reason instanceof Error&&reason.name==='AbortError'))setActionError('No se pudo compartir este recuerdo desde el navegador.')}}
-  const startPhotoPinch = (event: ReactTouchEvent<HTMLButtonElement>) => { if (event.touches.length === 2) { event.preventDefault(); const [first, second] = [event.touches[0], event.touches[1]]; pinchStart.current = { distance: Math.hypot(first.clientX-second.clientX, first.clientY-second.clientY), scale: photoZoom } } }
-  const movePhotoPinch = (event: ReactTouchEvent<HTMLButtonElement>) => { if (event.touches.length !== 2 || !pinchStart.current) return; event.preventDefault(); const [first, second] = [event.touches[0], event.touches[1]]; const distance = Math.hypot(first.clientX-second.clientX, first.clientY-second.clientY); setPhotoZoom(Math.max(1, Math.min(4, pinchStart.current.scale * distance / pinchStart.current.distance))) }
-  return <div className="viewer-backdrop" onClick={onClose}><section className="memory-viewer" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><button type="button" className="viewer-photo-button" aria-label="Foto ampliable" style={{'--photo-zoom':photoZoom} as CSSProperties} onClick={() => undefined} onTouchStart={startPhotoPinch} onTouchMove={movePhotoPinch} onTouchEnd={event=>{if(event.touches.length<2)pinchStart.current=undefined}} onDoubleClick={event=>{event.preventDefault();setPhotoZoom(value=>value>1?1:2)}}><PhotoMemory memory={memory} label={memory.title||'Recuerdo'}/></button><button className="viewer-close" onClick={onClose} aria-label="Cerrar"><X/></button><div className="viewer-actions"><button onClick={()=>{setActionError('');void share()}} aria-label="Compartir"><Share2 size={20}/></button><button onClick={()=>onChange({...memory,favorite:!memory.favorite})} aria-label={memory.favorite?'Quitar de favoritas':'Marcar favorita'}><Heart size={20} fill={memory.favorite?'currentColor':'none'}/></button><div className="viewer-menu-wrap"><button className="viewer-menu-trigger" aria-label="Más opciones" aria-expanded={menuOpen} onClick={()=>setMenuOpen(open=>!open)}><MoreHorizontal size={22}/></button>{menuOpen&&<div className="viewer-menu" role="menu"><button role="menuitem" onClick={()=>{setEditing(true);setMenuOpen(false)}}>Editar detalles</button><button role="menuitem" disabled={replaceBusy} onClick={()=>{setMenuOpen(false);replaceInput.current?.click()}}>{replaceBusy?'Guardando foto…':'Sustituir fotografía'}</button>{challenge&&<button role="menuitem" onClick={()=>{setMenuOpen(false);onUnlink()}}>Desvincular del reto</button>}</div>}</div><input ref={replaceInput} className="visually-hidden" type="file" accept="image/*" onChange={async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;setReplaceBusy(true);setActionError('');try{await onReplace(memory.id,file)}catch{setActionError('No se pudo sustituir la foto. Comprueba que sea una imagen y haya espacio disponible.')}finally{setReplaceBusy(false)}}}/></div>
+  const clampPhotoPosition = (element: HTMLButtonElement, scale: number, x: number, y: number) => {
+    const image = element.querySelector<HTMLImageElement>('img.memory-image')
+    const aspect = image?.naturalWidth && image.naturalHeight ? image.naturalWidth / image.naturalHeight : element.clientWidth / element.clientHeight
+    const baseWidth = Math.min(element.clientWidth, element.clientHeight * aspect)
+    const baseHeight = aspect ? baseWidth / aspect : element.clientHeight
+    const maxX = Math.max(0, (baseWidth * scale - element.clientWidth) / 2)
+    const maxY = Math.max(0, (baseHeight * scale - element.clientHeight) / 2)
+    return { scale, x: Math.max(-maxX, Math.min(maxX, x)), y: Math.max(-maxY, Math.min(maxY, y)) }
+  }
+  const startPhotoGesture = (event: ReactTouchEvent<HTMLButtonElement>) => {
+    if (event.touches.length === 2) {
+      event.preventDefault()
+      const first = event.touches[0]!, second = event.touches[1]!
+      photoGesture.current = { mode: 'pinch', distance: Math.hypot(first.clientX-second.clientX, first.clientY-second.clientY), scale: photoTransform.scale, x: photoTransform.x, y: photoTransform.y, centerX: (first.clientX+second.clientX)/2, centerY: (first.clientY+second.clientY)/2, startX: 0, startY: 0 }
+    } else if (event.touches.length === 1 && photoTransform.scale > 1) {
+      const touch = event.touches[0]!
+      photoGesture.current = { mode: 'pan', distance: 0, scale: photoTransform.scale, x: photoTransform.x, y: photoTransform.y, centerX: 0, centerY: 0, startX: touch.clientX, startY: touch.clientY }
+    }
+  }
+  const movePhotoGesture = (event: ReactTouchEvent<HTMLButtonElement>) => {
+    const gesture = photoGesture.current
+    if (!gesture) return
+    if (gesture.mode === 'pinch' && event.touches.length === 2) {
+      event.preventDefault()
+      const first = event.touches[0]!, second = event.touches[1]!
+      const distance = Math.hypot(first.clientX-second.clientX, first.clientY-second.clientY)
+      const centerX = (first.clientX+second.clientX)/2; const centerY = (first.clientY+second.clientY)/2
+      const scale = Math.max(1, Math.min(5, gesture.scale * distance / Math.max(1, gesture.distance)))
+      setPhotoTransform(clampPhotoPosition(event.currentTarget, scale, gesture.x + centerX - gesture.centerX, gesture.y + centerY - gesture.centerY))
+    } else if (gesture.mode === 'pan' && event.touches.length === 1) {
+      event.preventDefault()
+      const touch = event.touches[0]!
+      setPhotoTransform(clampPhotoPosition(event.currentTarget, gesture.scale, gesture.x + touch.clientX - gesture.startX, gesture.y + touch.clientY - gesture.startY))
+    }
+  }
+  const endPhotoGesture = (event: ReactTouchEvent<HTMLButtonElement>) => {
+    if (event.touches.length === 1 && photoTransform.scale > 1) {
+      const touch = event.touches[0]!
+      photoGesture.current = { mode: 'pan', distance: 0, scale: photoTransform.scale, x: photoTransform.x, y: photoTransform.y, centerX: 0, centerY: 0, startX: touch.clientX, startY: touch.clientY }
+    } else if (event.touches.length === 0) {
+      photoGesture.current = undefined
+      if (photoTransform.scale <= 1.01) setPhotoTransform({ scale: 1, x: 0, y: 0 })
+    }
+  }
+  const photoStyle = { '--photo-zoom': photoTransform.scale, '--photo-x': `${photoTransform.x}px`, '--photo-y': `${photoTransform.y}px` } as CSSProperties
+  return <div className="viewer-backdrop" onClick={onClose}><section className="memory-viewer" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><button type="button" className="viewer-photo-button" aria-label="Foto ampliable" style={photoStyle} onClick={() => undefined} onTouchStart={startPhotoGesture} onTouchMove={movePhotoGesture} onTouchEnd={endPhotoGesture} onDoubleClick={event=>{event.preventDefault();setPhotoTransform(value=>value.scale>1?{scale:1,x:0,y:0}:{scale:2,x:0,y:0})}}><PhotoMemory memory={memory} label={memory.title||'Recuerdo'}/></button><button className="viewer-close" onClick={onClose} aria-label="Cerrar"><X/></button><div className="viewer-actions"><button onClick={()=>{setActionError('');void share()}} aria-label="Compartir"><Share2 size={20}/></button><button onClick={()=>onChange({...memory,favorite:!memory.favorite})} aria-label={memory.favorite?'Quitar de favoritas':'Marcar favorita'}><Heart size={20} fill={memory.favorite?'currentColor':'none'}/></button><div className="viewer-menu-wrap"><button className="viewer-menu-trigger" aria-label="Más opciones" aria-expanded={menuOpen} onClick={()=>setMenuOpen(open=>!open)}><MoreHorizontal size={22}/></button>{menuOpen&&<div className="viewer-menu" role="menu"><button role="menuitem" onClick={()=>{setEditing(true);setMenuOpen(false)}}>Editar detalles</button><button role="menuitem" disabled={replaceBusy} onClick={()=>{setMenuOpen(false);replaceInput.current?.click()}}>{replaceBusy?'Guardando foto…':'Sustituir fotografía'}</button>{challenge&&<button role="menuitem" onClick={()=>{setMenuOpen(false);onUnlink()}}>Desvincular del reto</button>}</div>}</div><input ref={replaceInput} className="visually-hidden" type="file" accept="image/*" onChange={async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;setReplaceBusy(true);setActionError('');try{await onReplace(memory.id,file)}catch{setActionError('No se pudo sustituir la foto. Comprueba que sea una imagen y haya espacio disponible.')}finally{setReplaceBusy(false)}}}/></div>
     {actionError&&<p className="viewer-action-error" role="alert">{actionError}</p>}
     {editing?<div className="viewer-edit"><label className="field-label">Fecha<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label className="field-label">Título<input value={title} onChange={e=>setTitle(e.target.value)}/></label><label className="field-label">Descripción<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)}/></label><label className="field-label">Ubicación<input value={location} onChange={e=>setLocation(e.target.value)}/></label>{collections.length>0&&<fieldset className="collection-field"><legend>Colecciones</legend>{collections.map(c=><label key={c.id}><input type="checkbox" checked={checkedCollectionIds.includes(c.id)} onChange={e=>void updateCollections(c.id,e.target.checked)}/>{c.name}</label>)}</fieldset>}<button className="complete-challenge-button" onClick={()=>{onChange({...memory,title,description,locationName:location||null,capturedAt:date?new Date(`${date}T12:00:00`).toISOString():null});setEditing(false)}}>Guardar cambios</button></div>:<div className="viewer-info"><h2>{memory.title||'Recuerdo'}</h2><p>{new Date(memory.capturedAt||memory.createdAt).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}</p>{memory.locationName&&<p><MapPin size={16}/> {memory.locationName}</p>}{memory.description&&<p>{memory.description}</p>}{challenge&&<p className="viewer-challenge">Reto {String(challenge.number).padStart(2,'0')} · {challenge.title}</p>}</div>}
     {index < memories.length - 1 && <button type="button" className="viewer-photo-arrow viewer-photo-arrow-left" aria-label="Foto anterior" onClick={()=>onChange(memories[index+1])}><ChevronLeft size={25}/></button>}{index > 0 && <button type="button" className="viewer-photo-arrow viewer-photo-arrow-right" aria-label="Foto siguiente" onClick={()=>onChange(memories[index-1])}><ChevronRight size={25}/></button>}

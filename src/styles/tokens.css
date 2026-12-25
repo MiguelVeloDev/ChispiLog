@@ -1233,3 +1233,31 @@ h1,h2,h3,.wordmark,.challenge-card-caption,.section-heading h2 { font-family:var
 .viewer-photo-button { touch-action:none; }
 .viewer-photo-button > .memory-image { transform:scale(var(--photo-zoom,1)); transition:transform .08s linear; }
 .learn-video-embed iframe { top:-185px; }
+
+/* More room between challenge categories and a separate custom challenge meter. */
+.challenge-groups { gap:42px; }
+.custom-progress-card { margin-top:9px; padding:12px 14px; border:1px solid #e6e3dd; border-radius:5px!important; background:#fff; }
+.custom-progress-heading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:8px; }
+.custom-progress-heading strong { color:#354139; font-size:13px; font-weight:650; }
+.custom-progress-heading span { color:#747e77; font-size:12px; font-variant-numeric:tabular-nums; }
+.custom-progress-track { height:6px; overflow:hidden; background:#e9eee8; }
+.custom-progress-track i { display:block; height:100%; background:#789578; transition:width .25s ease; }
+
+/* Keep the edit menu on one readable line on narrow mobile screens. */
+.viewer-menu { width:190px; min-width:190px; }
+.viewer-menu > button,
+.viewer-menu > button:first-child,
+.viewer-menu > button[role="menuitem"] { width:100%; min-width:0; min-height:40px; padding:0 10px; font-family:var(--body-font); font-size:13px!important; line-height:1.25!important; font-weight:500; letter-spacing:0; text-align:left; white-space:nowrap; }
+
+/* Detail forms scroll vertically without leaking a horizontal pan. */
+.app-content { overflow-x:hidden; }
+.form-screen { width:100%; min-width:0; overflow-x:hidden; box-sizing:border-box; }
+.form-screen .field-label,.form-screen .field-row,.form-screen .location-picker-section,.form-screen .manual-coordinates { min-width:0; max-width:100%; box-sizing:border-box; }
+.form-screen input,.form-screen textarea,.form-screen select { max-width:100%; min-width:0; box-sizing:border-box; }
+.memory-viewer { overflow-x:hidden; }
+.viewer-edit { right:0; left:0; width:100%; min-width:0; overflow-x:hidden; overscroll-behavior-x:contain; }
+.viewer-edit .field-label,.viewer-edit fieldset,.viewer-edit input,.viewer-edit textarea { min-width:0; max-width:100%; box-sizing:border-box; }
+
+/* Pinch zoom stays centered on the fingers and one finger pans the zoomed photo. */
+.viewer-photo-button { touch-action:none; }
+.viewer-photo-button > .memory-image { transform:translate3d(var(--photo-x,0px),var(--photo-y,0px),0) scale(var(--photo-zoom,1)); transform-origin:center; transition:transform .06s linear; }
