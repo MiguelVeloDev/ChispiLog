@@ -1177,7 +1177,6 @@ function App() {
   useEffect(() => {
     if (startupState !== 'ready') return
     const previous = previousAchievementState.current
-    previousAchievementState.current = state
     if (!previous) return
     let active = true
     void (async () => {
@@ -1186,6 +1185,7 @@ function App() {
       const before = unlockedAchievementSnapshot(previous, boundaries)
       const after = unlockedAchievementSnapshot(state, boundaries)
       const newlyUnlocked = [...after].filter(([id]) => !before.has(id))
+      if (active) previousAchievementState.current = state
       if (active && newlyUnlocked.length) setAchievementNotices(current => {
         const queued = new Set(current.map(notice => notice.achievement.title))
         const additions = newlyUnlocked.map(([, achievement]) => achievement).filter(achievement => !queued.has(achievement.title)).map(achievement => {
