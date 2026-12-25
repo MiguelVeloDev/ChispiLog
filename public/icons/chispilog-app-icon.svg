@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#b96f50"/>
+      <stop offset="1" stop-color="#854a35"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#f2c4a8"/>
+      <stop offset=".62" stop-color="#e89568"/>
+      <stop offset="1" stop-color="#c66b4c"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#bb6a4d"/>
+      <stop offset="1" stop-color="#8d4e39"/>
+    </linearGradient>
+    <clipPath id="photo"><rect x="92" y="72" width="328" height="250" rx="27"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="#f5f0e9"/>
+  <rect x="27" y="27" width="458" height="458" rx="100" fill="url(#brand)"/>
+  <rect x="77" y="57" width="358" height="280" rx="38" fill="#fbf7f1"/>
+  <g clip-path="url(#photo)">
+    <rect x="92" y="72" width="328" height="250" fill="url(#sky)"/>
+    <circle cx="256" cy="202" r="39" fill="#fff2cd" opacity=".28"/>
+    <circle cx="256" cy="202" r="27" fill="#fff2cd"/>
+    <path d="M92 218h328v104H92z" fill="url(#sea)"/>
+    <path d="M92 241c48-6 79-2 117 2 45 4 84 1 124-2 33-3 58-2 87 2v12c-45-7-84-5-124-1-45 5-80 5-125 1-30-3-50-3-79 0z" fill="#f3bb91" opacity=".62"/>
+    <path d="M92 270c32-5 51-16 69-31 16-14 27-25 43-25 18 0 30 17 45 21 21 7 39-2 57-10 15-6 32-8 49-2 19 6 36 23 65 34v65H92z" fill="#603d32"/>
+    <path d="M92 294c31-10 50-16 76-14 27 1 42 13 67 15 28 3 55-12 81-11 38 1 57 16 104 15v23H92z" fill="#372b28"/>
+    <path d="M159 278c33-9 58-3 82 1m75-11c24-7 47-5 71 3" fill="none" stroke="#f7d9bb" stroke-linecap="round" stroke-width="3" opacity=".84"/>
+  </g>
+  <rect x="91" y="71" width="330" height="252" rx="28" fill="none" stroke="#fffaf4" stroke-width="2" opacity=".9"/>
+  <text x="256" y="407" text-anchor="middle" fill="#fff8ef" font-family="Avenir Next, Montserrat, Arial, sans-serif" font-size="43" font-weight="700" letter-spacing="-1.6">ChispiLog</text>
+  <circle cx="428" cy="84" r="12" fill="#e8473e" stroke="#fff8ef" stroke-width="5"/>
+</svg>
